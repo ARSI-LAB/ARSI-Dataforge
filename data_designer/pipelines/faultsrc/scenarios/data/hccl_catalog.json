@@ -1,0 +1,3747 @@
+[
+ {
+  "scenario_id": "fault.hccl.ei0006.001",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "distributed job times out during socket handshake; one rank silent",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.peer_exit",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/link_timeout_EI0006.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "peer_absent_at_handshake",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 821,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0006_all_ranks",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 821,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.peer_exit"
+   ],
+   "removed_artifacts": [
+    "rank-3-crash-stack"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.timeout_burst",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0006 timeout burst"
+    },
+    {
+     "id": "ev.rank3.pod_terminated",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "pod record shows termination with exit code"
+    },
+    {
+     "id": "ev.rank3.handshake_absence",
+     "kind": "absence_signal",
+     "target": "rank-3",
+     "expected": "no handshake log on rank-3"
+    }
+   ],
+   "absence_signals": [
+    "rank-3-silent"
+   ],
+   "removed_content": {
+    "rank-3-crash-stack": "rank-3 worker stderr (node-b, job-worker-3):\nTraceback (most recent call last):\n  File \"train.py\", line 214, in <module>\n    main()\nRuntimeError: DataLoader worker (pid 17531) exited unexpectedly\n[rank-3] python3 exited with code 1 at 2026-03-18-10:31:40.000.000\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "peer_process_exit"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 process terminated before handshake; remaining ranks report EI0006 timeouts",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0006.001/process_log/debug/plog/plog-17063_1763617760.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.403 [hccl_socket_manager.cc:821] [17528][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[0] timeout[120 s]\n[ERROR] HCCL(17529,python3):2026-03-18-10:33:52.201.110 [hccl_socket_manager.cc:821] [17529][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[1] timeout[120 s]\n[ERROR] HCCL(17530,python3):2026-03-18-10:33:52.305.220 [hccl_socket_manager.cc:821] [17530][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[2] timeout[120 s]\n",
+   "/data/evidence/fault.hccl.ei0006.001/topology/pod-status.yaml": "pod: job-worker-3\nphase: Failed\ncontainerStatuses:\n- state:\n    terminated:\n      exitCode: 1\n      finishedAt: \"2026-03-18T10:31:40Z\"\n",
+   "/data/evidence/fault.hccl.ei0006.001/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"1\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"2\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"3\"}]}]}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.timeout_burst",
+    "path": "/data/evidence/fault.hccl.ei0006.001/process_log/debug/plog/plog-17063_1763617760.log",
+    "kind": "timing_signal",
+    "description": "EI0006 timeout burst on rank-0"
+   },
+   {
+    "id": "ev.rank3.pod_terminated",
+    "path": "/data/evidence/fault.hccl.ei0006.001/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-3 pod terminated with exit code"
+   },
+   {
+    "id": "ev.rank3.handshake_absence",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "rank-3 produced no handshake log"
+   },
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0006.001/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable declares four ranks"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0006.001",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 timeout\nrank-3 silent\n"
+   }
+  ],
+  "competing_causes": [
+   "peer_pod_unscheduled",
+   "network_unreachable"
+  ],
+  "distinguishing_observables": [
+   "pod phase and exit code",
+   "per-rank log presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "peer_pod_unscheduled"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.handshake_absence"
+   ],
+   "causal_summary": "rank-3 pod was never scheduled",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0006"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0006.002",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0016"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "communicator init fails with EI0016 TLS configuration inconsistency while every process is alive",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.tls_mismatch",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/resource/socket/hccl_network.cc",
+      "line": 379,
+      "function": "HcclNetDevGetTlsStatus",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "tls_consistency_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1146,
+      "function": "TopoInfoExchangeAgent::ReportTlsConfigurationError",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0016_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 187,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0016",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.tls_mismatch"
+   ],
+   "removed_artifacts": [
+    "tls-mismatch-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.tls.rank0_config",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "device NIC TLS switch enabled on rank-0 (hccn_tool -tls -g)"
+    },
+    {
+     "id": "ev.tls.rank1_config",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "device NIC TLS switch disabled on rank-1 (hccn_tool -tls -g)"
+    },
+    {
+     "id": "ev.entry.both_alive",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "both ranks issued communicator init"
+    },
+    {
+     "id": "ev.rank0.tls_reject",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0016 TLS configuration inconsistency rejection at init"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "tls-mismatch-diagnostic": "rank-1 device NIC TLS consistency diagnostic:\nlocal tls switch[0] (disable) differs from peer rank-0 tls switch[1] (enable);\ncluster TLS configuration is inconsistent on rank-1\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "tls_cert_mismatch"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1's device NIC TLS switch is disabled while rank-0's is enabled; VerifyClusterTlsConsistency rejects the mixed TLS configuration with EI0016 before link establishment",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0006.002/configs/rank-0.tls-config": "hccn_tool -i 0 -tls -g\ndev_id:0, tls switch[1](0:disable, 1:enable), tls alarm time threshold[60]days\n",
+   "/data/evidence/fault.hccl.ei0006.002/configs/rank-1.tls-config": "hccn_tool -i 0 -tls -g\ndev_id:0, tls switch[0](0:disable, 1:enable), tls alarm time threshold[60]days\n",
+   "/data/evidence/fault.hccl.ei0006.002/process_log/run/entry-times.log": "[INFO] HCCL(17528,python3):2026-03-18-10:31:40.100.000 [op_base.cc:1244] [17528]Entry-HcclCommInitRootInfoInner:ranks[4], rank[0], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(17529,python3):2026-03-18-10:31:40.120.000 [op_base.cc:1244] [17529]Entry-HcclCommInitRootInfoInner:ranks[4], rank[1], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.hccl.ei0006.002/process_log/debug/plog/plog-17029_1763648416.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:31:41.113.403 [topoinfo_exchange_agent.cc:1146] [17528][InitGroupStage][RanktableCheck]Value Disable for config \"tls\" is invalid. Expected Value:\"All ranks are consistent. Current status : rankList for enabled tls:[192.168.1.10/0]; rankList for disabled tls:[192.168.1.11/0]; rankList for query failure tls:\".\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.tls.rank0_config",
+    "path": "/data/evidence/fault.hccl.ei0006.002/configs/rank-0.tls-config",
+    "kind": "config",
+    "description": "rank-0 device TLS switch state"
+   },
+   {
+    "id": "ev.tls.rank1_config",
+    "path": "/data/evidence/fault.hccl.ei0006.002/configs/rank-1.tls-config",
+    "kind": "config",
+    "description": "rank-1 device TLS switch state"
+   },
+   {
+    "id": "ev.entry.both_alive",
+    "path": "/data/evidence/fault.hccl.ei0006.002/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "communicator init issued on all ranks"
+   },
+   {
+    "id": "ev.rank0.tls_reject",
+    "path": "/data/evidence/fault.hccl.ei0006.002/process_log/debug/plog/plog-17029_1763648416.log",
+    "kind": "timing_signal",
+    "description": "EI0016 TLS inconsistency rejection on rank-0"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0006.002",
+    "stdout": "rank-0 config-error\nrank-1 config-error\nrank-2 config-error\nrank-3 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "per-rank device TLS switch state",
+   "process liveness via entry logs",
+   "EI0016 consistency rejection precedes any link timeout"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.tls_reject"
+   ],
+   "causal_summary": "link to rank-1 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0006"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0015.003",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "one rank cannot reach the root server during communicator build",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.link_down",
+     "domain": "D6",
+     "component": "host-network",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "server_connect_timeout",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.link_down"
+   ],
+   "removed_artifacts": [
+    "link-down-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.all_issued",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "all ranks issued init in time"
+    },
+    {
+     "id": "ev.nic.both_correct",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "ifname config matches host interfaces on both ends"
+    },
+    {
+     "id": "ev.probe.port_unreachable",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "tcp probe to server port fails while endpoints are healthy"
+    },
+    {
+     "id": "ev.rank2.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "EI0015 connect server timeout"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "link-down-diagnostic": "rank-2 path diagnostic: local eth0 UP and peer 192.168.1.10 ssh reachable,\nbut port 60000 unreachable (3 retries, no response); the intermediate link\nto the server port is down while both endpoints stay healthy\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "network_unreachable"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "server port unreachable from rank-2 while both endpoints are healthy and correctly configured",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0015.003/process_log/run/entry-times.log": "[INFO] HCCL(7988,python3):2025-03-19-04:13:58.100.000 [op_base_host.cc:814] [7988]Entry-HcclGetRootInfo:rootInfo[0xaaaab3c2d1e0], deviceLogicId[0]\n[INFO] HCCL(7988,python3):2025-03-19-04:14:00.100.000 [op_base.cc:1244] [7988]Entry-HcclCommInitRootInfoInner:ranks[4], rank[0], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(7990,python3):2025-03-19-04:14:02.100.000 [op_base.cc:1244] [7990]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n",
+   "/data/evidence/fault.hccl.ei0015.003/configs/nic-config.log": "rank-0 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\nrank-2 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\n",
+   "/data/evidence/fault.hccl.ei0015.003/configs/probe.log": "tcp probe 192.168.1.10:60000 from rank-2: timeout (3 retries)\ntcp probe 192.168.1.10:22 from rank-2: ok\nlocal eth0 state: UP\n",
+   "/data/evidence/fault.hccl.ei0015.003/process_log/debug/plog/plog-17283_1763618367.log": "[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:459] [7990][InitGroupStage][RanktableDetect]topo exchange agent get socket timeout! timeout[120 s]\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:433] [7990]current rank connect to server timeout, maybe due to following reasons:\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:435] [7990]1. local host ip is [192.168.2.10], server host ip and port is [192.168.1.10:60000], Please check the network connectivity. If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to specify ifname and server port.\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:440] [7990]2. Check whether any other exceptions have occurred on server[192.168.1.10] or whether the time difference between the execution of hcom on ranks exceeds the timeout threshold.\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.all_issued",
+    "path": "/data/evidence/fault.hccl.ei0015.003/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "init issued on all ranks within seconds"
+   },
+   {
+    "id": "ev.nic.both_correct",
+    "path": "/data/evidence/fault.hccl.ei0015.003/configs/nic-config.log",
+    "kind": "config",
+    "description": "ifname configuration on both endpoints"
+   },
+   {
+    "id": "ev.probe.port_unreachable",
+    "path": "/data/evidence/fault.hccl.ei0015.003/configs/probe.log",
+    "kind": "state_record",
+    "description": "connectivity probe record"
+   },
+   {
+    "id": "ev.rank2.ei0015",
+    "path": "/data/evidence/fault.hccl.ei0015.003/process_log/debug/plog/plog-17283_1763618367.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-2"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0015.003",
+    "stdout": "rank-0 waiting\nrank-1 waiting\nrank-2 connect-timeout\nrank-3 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "host_nic_misconfig",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "ifname configuration vs host interfaces",
+   "port-level reachability probe"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_nic_misconfig"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.ei0015"
+   ],
+   "causal_summary": "rank-2 selected the wrong host NIC",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0015"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0015.004",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "communicator build times out; one rank joins much later than the rest",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.late_start",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "connect_wait_exceeds_budget",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.late_start"
+   ],
+   "removed_artifacts": [
+    "slow-start-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.time_gap",
+     "kind": "timing_signal",
+     "target": "rank-3",
+     "expected": "rank-3 init issued 200s after peers"
+    },
+    {
+     "id": "ev.config.connect_timeout",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "HCCL_CONNECT_TIMEOUT=120"
+    },
+    {
+     "id": "ev.rank0.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0015 on the waiting ranks"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "slow-start-diagnostic": "rank-3 startup diagnostic: host load spike delayed python3 startup;\ncommunicator init issued at 2025-11-20-11:59:56.716.583, ~200s after peers;\nthe topo-exchange server on rank-3 came up after the peers' 120s connect budget\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "slow_node"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 owns rootinfo but issues communicator init 200s after peers; its topo-exchange server comes up after the peers' 120s connect budget expires",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0015.004/process_log/run/entry-times.log": "[INFO] HCCL(3079955,python3):2025-11-20-11:56:30.100.000 [op_base_host.cc:814] [3079955]Entry-HcclGetRootInfo:rootInfo[0xaaaab3c2d1e0], deviceLogicId[1]\n[INFO] HCCL(3079952,python3):2025-11-20-11:56:37.100.000 [op_base.cc:1244] [3079952]Entry-HcclCommInitRootInfoInner:ranks[4], rank[0], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079953,python3):2025-11-20-11:56:37.200.000 [op_base.cc:1244] [3079953]Entry-HcclCommInitRootInfoInner:ranks[4], rank[1], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[1]\n[INFO] HCCL(3079954,python3):2025-11-20-11:56:37.300.000 [op_base.cc:1244] [3079954]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079955,python3):2025-11-20-11:59:56.716.583 [op_base.cc:1244] [3079955]Entry-HcclCommInitRootInfoInner:ranks[4], rank[3], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.hccl.ei0015.004/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"1\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"2\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"3\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0015.004/configs/env.dump": "HCCL_CONNECT_TIMEOUT=120\n",
+   "/data/evidence/fault.hccl.ei0015.004/process_log/debug/plog/plog-17070_1763663920.log": "[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:459] [3079952][InitGroupStage][RanktableDetect]topo exchange agent get socket timeout! timeout[120 s]\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:433] [3079952]current rank connect to server timeout, maybe due to following reasons:\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:435] [3079952]1. local host ip is [192.168.1.10], server host ip and port is [192.168.2.11:60000], Please check the network connectivity. If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to specify ifname and server port.\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:440] [3079952]2. Check whether any other exceptions have occurred on server[192.168.2.11] or whether the time difference between the execution of hcom on ranks exceeds the timeout threshold.\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.time_gap",
+    "path": "/data/evidence/fault.hccl.ei0015.004/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "per-rank communicator init issuance times"
+   },
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0015.004/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable maps device IPs to ranks"
+   },
+   {
+    "id": "ev.config.connect_timeout",
+    "path": "/data/evidence/fault.hccl.ei0015.004/configs/env.dump",
+    "kind": "config",
+    "description": "connect timeout budget"
+   },
+   {
+    "id": "ev.rank0.ei0015",
+    "path": "/data/evidence/fault.hccl.ei0015.004/process_log/debug/plog/plog-17070_1763663920.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-0"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0015.004",
+    "stdout": "rank-0 connect-timeout\nrank-1 connect-timeout\nrank-2 connect-timeout\nrank-3 late\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "per-rank init issuance timestamps",
+   "configured connect timeout"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.ei0015"
+   ],
+   "causal_summary": "network to rank-3 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0015"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0015.005",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "topo exchange times out; one rank never joins and its process is gone",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.peer_exit",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "topo_exchange_peer_absent",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 457,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.peer_exit"
+   ],
+   "removed_artifacts": [
+    "rank-1-exit-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.peer_missing",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "rank-1 issued rootinfo then exited; rank-0/rank-2/rank-3 issued communicator init without it"
+    },
+    {
+     "id": "ev.proc.snapshot",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "process snapshot at the timeout window lists only rank-0/rank-2/rank-3"
+    },
+    {
+     "id": "ev.rank0.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0015 on the waiting ranks"
+    }
+   ],
+   "absence_signals": [
+    "rank-1-silent"
+   ],
+   "removed_content": {
+    "rank-1-exit-record": "rank-1 process record (node-a):\npython3 pid 3079953 issued HcclGetRootInfo at 2025-11-20-11:56:30.100.000\nprocess exited with code 137 at 2025-11-20-11:56:45.000.000, before topo exchange\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "peer_process_exit"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 process exited before topo exchange; the waiting ranks report EI0015 connection timeouts",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0015.005/process_log/run/entry-times.log": "[INFO] HCCL(3079953,python3):2025-11-20-11:56:30.100.000 [op_base_host.cc:814] [3079953]Entry-HcclGetRootInfo:rootInfo[0xaaaab3c2d1e0], deviceLogicId[1]\n[INFO] HCCL(3079952,python3):2025-11-20-11:56:36.704.523 [op_base.cc:1244] [3079952]Entry-HcclCommInitRootInfoInner:ranks[4], rank[0], rootinfo: host ip[192.168.1.11] port[60000] nicDeploy[1] identifier[192.168.1.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079954,python3):2025-11-20-11:56:37.300.000 [op_base.cc:1244] [3079954]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.1.11] port[60000] nicDeploy[1] identifier[192.168.1.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079955,python3):2025-11-20-11:56:37.400.000 [op_base.cc:1244] [3079955]Entry-HcclCommInitRootInfoInner:ranks[4], rank[3], rootinfo: host ip[192.168.1.11] port[60000] nicDeploy[1] identifier[192.168.1.11%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.hccl.ei0015.005/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"1\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"2\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"3\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0015.005/configs/proc-snapshot.log": "rank-0 python3 running\nrank-2 python3 running\nrank-3 python3 running\n",
+   "/data/evidence/fault.hccl.ei0015.005/process_log/debug/plog/plog-17082_1763661620.log": "[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:459] [3079952][InitGroupStage][RanktableDetect]topo exchange agent get socket timeout! timeout[120 s]\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:433] [3079952]current rank connect to server timeout, maybe due to following reasons:\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:435] [3079952]1. local host ip is [192.168.1.10], server host ip and port is [192.168.1.11:60000], Please check the network connectivity. If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to specify ifname and server port.\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:440] [3079952]2. Check whether any other exceptions have occurred on server[192.168.1.11] or whether the time difference between the execution of hcom on ranks exceeds the timeout threshold.\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.peer_missing",
+    "path": "/data/evidence/fault.hccl.ei0015.005/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "per-rank communicator init issuance times"
+   },
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0015.005/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable maps device IPs to ranks"
+   },
+   {
+    "id": "ev.proc.snapshot",
+    "path": "/data/evidence/fault.hccl.ei0015.005/configs/proc-snapshot.log",
+    "kind": "state_record",
+    "description": "job process snapshot at the timeout window"
+   },
+   {
+    "id": "ev.rank0.ei0015",
+    "path": "/data/evidence/fault.hccl.ei0015.005/process_log/debug/plog/plog-17082_1763661620.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-0"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0015.005",
+    "stdout": "rank-0 connect-timeout\nrank-1 absent\nrank-2 waiting\nrank-3 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "per-rank init issuance records",
+   "process presence at the timeout window"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.ei0015"
+   ],
+   "causal_summary": "network to rank-1 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0015"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0002.001",
+  "family": "execution-sync",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0002"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "collective times out on three ranks; the fourth makes no progress",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.hang",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/notify_wait_timeout_EI0002.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "notify_wait_stall",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0002_burst",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0002",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.hang"
+   ],
+   "removed_artifacts": [
+    "hang-stack-dump"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.peers.ei0002",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0002 on rank-0/rank-1/rank-3 waiting for rank-2"
+    },
+    {
+     "id": "ev.rank2.heartbeat_alive",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 process alive with no task progress"
+    },
+    {
+     "id": "ev.rank2.no_cqe",
+     "kind": "absence_signal",
+     "target": "rank-2",
+     "expected": "no error cqe / device error on rank-2"
+    }
+   ],
+   "absence_signals": [
+    "rank-2-no-progress"
+   ],
+   "removed_content": {
+    "hang-stack-dump": "rank-2 stack dump (process alive, no task progress):\npython3 -> torch.distributed.all_reduce -> hccl notify wait -> futex_wait\nstuck at task index 21 for 1800s; no device error record, no exit\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "rank_process_hang"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 process is alive but stuck; peers time out waiting for its notify",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0002.001/process_log/debug/plog/plog-26257_1763629376.log": "[ERROR] HCCL(2111665,python3):2025-10-24-11:18:29.499.235 [task_exception_handler_pub.h:26] [2111665][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n[ERROR] HCCL(2111666,python3):2025-10-24-11:18:29.510.000 [task_exception_handler_pub.h:26] [2111666][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n[ERROR] HCCL(2111668,python3):2025-10-24-11:18:29.520.000 [task_exception_handler_pub.h:26] [2111668][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n",
+   "/data/evidence/fault.hccl.ei0002.001/configs/rank-2.heartbeat": "heartbeat: alive (last 2025-10-24-11:18:00)\nlast completed task index: 20 (unchanged for 1800s)\nprocess state: running\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.peers.ei0002",
+    "path": "/data/evidence/fault.hccl.ei0002.001/process_log/debug/plog/plog-26257_1763629376.log",
+    "kind": "timing_signal",
+    "description": "EI0002 burst on the waiting ranks"
+   },
+   {
+    "id": "ev.rank2.heartbeat_alive",
+    "path": "/data/evidence/fault.hccl.ei0002.001/configs/rank-2.heartbeat",
+    "kind": "state_record",
+    "description": "rank-2 heartbeat and task progress"
+   },
+   {
+    "id": "ev.rank2.no_cqe",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no error cqe recorded on rank-2"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0002.001",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 no-progress\nrank-3 timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_device_error",
+   "task_sequence_mismatch"
+  ],
+  "distinguishing_observables": [
+   "process liveness vs task progress",
+   "error cqe presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "rank_device_error"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.peers.ei0002"
+   ],
+   "causal_summary": "rank-2 device raised a fatal error",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0002"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0002.002",
+  "family": "execution-sync",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0002"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "all ranks time out on the same collective index",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.seq_divergence",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/notify_wait_timeout_EI0002.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "notify_wait_stall",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0002_burst",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0002",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.seq_divergence"
+   ],
+   "removed_artifacts": [
+    "divergence-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.seq.rank0",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "rank-0 task sequence at index 21 is AllReduce"
+    },
+    {
+     "id": "ev.seq.rank1",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "rank-1 task sequence at index 21 is Broadcast"
+    },
+    {
+     "id": "ev.peers.ei0002",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0002 burst"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "divergence-diagnostic": "rank-1 sequence divergence diagnostic: the application branch issued Broadcast\nat index 21 while the peer sequence issues AllReduce; notify pairs cannot match\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "task_sequence_mismatch"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 issues Broadcast where peers issue AllReduce at the same index; notify pairs never match",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0002.002/configs/rank-0.task-seq": "index[19] AllReduce\nindex[20] AllGather\nindex[21] AllReduce\nindex[22] ReduceScatter\n",
+   "/data/evidence/fault.hccl.ei0002.002/configs/rank-1.task-seq": "index[19] AllReduce\nindex[20] AllGather\nindex[21] Broadcast\nindex[22] ReduceScatter\n",
+   "/data/evidence/fault.hccl.ei0002.002/process_log/debug/plog/plog-28750_1763668571.log": "[ERROR] HCCL(2111665,python3):2025-10-24-11:18:29.499.235 [task_exception_handler_pub.h:26] [2111665][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.seq.rank0",
+    "path": "/data/evidence/fault.hccl.ei0002.002/configs/rank-0.task-seq",
+    "kind": "state_record",
+    "description": "rank-0 issued task sequence"
+   },
+   {
+    "id": "ev.seq.rank1",
+    "path": "/data/evidence/fault.hccl.ei0002.002/configs/rank-1.task-seq",
+    "kind": "state_record",
+    "description": "rank-1 issued task sequence"
+   },
+   {
+    "id": "ev.peers.ei0002",
+    "path": "/data/evidence/fault.hccl.ei0002.002/process_log/debug/plog/plog-28750_1763668571.log",
+    "kind": "timing_signal",
+    "description": "EI0002 burst"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0002.002",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 timeout\nrank-3 timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_process_hang",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "per-rank task sequence at the failing index",
+   "progress liveness"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "rank_process_hang"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.peers.ei0002"
+   ],
+   "causal_summary": "rank-1 process is hung",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0002"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0002.003",
+  "family": "execution-sync",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0002"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "collective timeout on three ranks after one rank stops completing tasks",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.link_flap",
+     "domain": "D6",
+     "component": "hccl",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/error_cqe_report_EI0013.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "notify_wait_stall",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0002_burst",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0002",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.link_flap"
+   ],
+   "removed_artifacts": [
+    "link-flap-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.error_cqe",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "error cqe status[12] (RoCE retransmit timeout) on rank-2 before peer timeouts"
+    },
+    {
+     "id": "ev.rank2.link_flap",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 link counters show intermittent flap, not steady degradation"
+    },
+    {
+     "id": "ev.peers.ei0002",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0002 burst after the cqe timestamp"
+    },
+    {
+     "id": "ev.peers.alive",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "peer processes alive with no exit record"
+    },
+    {
+     "id": "ev.rank2.task_stop",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 task completion stops at the cqe time"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "link-flap-diagnostic": "rank-2 link event diagnostic: physical link flapped (6 up/down transitions in 120s)\nstarting 2025-10-24-11:17:50; RoCE retransmit timeouts follow each down event\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "link_unstable"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2's link flaps; RoCE retransmit timeouts (error cqe status[12]) stall its tasks and peers time out - a network/interconnect fault, not a local device error",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.cqe": "[INFO] HCCL(2111667,python3):2025-10-24-11:17:50.000.000 [rdma_resource_manager.cc:174] [2111667][GetCqeErrInfoByQpn] Err Cqe status[12], qpn[21], time[2025-10-24 11:17:50.000000]\n",
+   "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.link-counters": "link_stat rank-2 device0:\nlink_status: flapping (6 up/down transitions in 120s)\nroce_retransmit_timeout: rising (matches error cqe status[12])\nrx_crc_err: 0\n",
+   "/data/evidence/fault.hccl.ei0002.003/process_log/debug/plog/plog-23619_1763633529.log": "[ERROR] HCCL(2111665,python3):2025-10-24-11:18:29.499.235 [task_exception_handler_pub.h:26] [2111665][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n",
+   "/data/evidence/fault.hccl.ei0002.003/configs/peers.heartbeat": "rank-0 heartbeat: alive\nrank-1 heartbeat: alive\nrank-3 heartbeat: alive\npeer processes running, no exit record\n",
+   "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.task-seq": "last completed task index: 20 at 2025-10-24-11:17:49\nno completions after 2025-10-24-11:17:50\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.error_cqe",
+    "path": "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.cqe",
+    "kind": "state_record",
+    "description": "error cqe on rank-2"
+   },
+   {
+    "id": "ev.rank2.link_flap",
+    "path": "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.link-counters",
+    "kind": "state_record",
+    "description": "rank-2 link counter dump (synthetic reconstruction of hccn_tool -link_stat)"
+   },
+   {
+    "id": "ev.peers.ei0002",
+    "path": "/data/evidence/fault.hccl.ei0002.003/process_log/debug/plog/plog-23619_1763633529.log",
+    "kind": "timing_signal",
+    "description": "EI0002 burst on peers"
+   },
+   {
+    "id": "ev.peers.alive",
+    "path": "/data/evidence/fault.hccl.ei0002.003/configs/peers.heartbeat",
+    "kind": "state_record",
+    "description": "peer process liveness (rules out peer_process_exit)"
+   },
+   {
+    "id": "ev.rank2.task_stop",
+    "path": "/data/evidence/fault.hccl.ei0002.003/configs/rank-2.task-seq",
+    "kind": "state_record",
+    "description": "rank-2 task progress stops"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0002.003",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 link-flap\nrank-3 timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_device_error",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "link counter flap record",
+   "peer process liveness",
+   "error cqe semantics (network retransmit timeout)"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "rank_device_error"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.error_cqe"
+   ],
+   "causal_summary": "rank-2 device raised a fatal error",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0002"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0002.004",
+  "family": "execution-sync",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0002"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "collective timeout while one rank keeps making slow progress",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.slow_progress",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/notify_wait_timeout_EI0002.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "notify_wait_stall",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0002_burst",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/debug/profiling/task_exception_handler.cc",
+      "line": 890,
+      "function": "TaskExceptionHandler::DealExceptionCtx",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0002",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.slow_progress"
+   ],
+   "removed_artifacts": [
+    "slow-progress-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.slow_tasks",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "rank-2 task durations ~10x peers, still progressing"
+    },
+    {
+     "id": "ev.peers.ei0002",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0002 burst on peers"
+    },
+    {
+     "id": "ev.rank2.no_cqe",
+     "kind": "absence_signal",
+     "target": "rank-2",
+     "expected": "no error cqe on rank-2"
+    }
+   ],
+   "absence_signals": [
+    "rank-2-link-counters-absent"
+   ],
+   "removed_content": {
+    "slow-progress-diagnostic": "rank-2 device diagnostic: device utilization 99% with throttled clocks;\ntask durations ~10x peers originate on the local device (slow node);\nlink counters normal, peer processes healthy\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "slow_node"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 progresses ~10x slower than peers; retained evidence cannot separate device slowness, link degradation and peer-side causes",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0002.004/configs/rank-2.task-seq": "index[19] duration 9800ms\nindex[20] duration 10200ms\nindex[21] in progress (peers ~1000ms)\n",
+   "/data/evidence/fault.hccl.ei0002.004/process_log/debug/plog/plog-29691_1763667454.log": "[ERROR] HCCL(2111665,python3):2025-10-24-11:18:29.499.235 [task_exception_handler_pub.h:26] [2111665][TaskExecStage][Timeout][HOST_TS]Task run failed, base information is streamID:[2], taskID[21], taskType[Notify Wait], tag[AllReduce_group_0], AlgType(level 0-1-2):[ring-ring-ring].\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.slow_tasks",
+    "path": "/data/evidence/fault.hccl.ei0002.004/configs/rank-2.task-seq",
+    "kind": "timing_signal",
+    "description": "rank-2 task durations"
+   },
+   {
+    "id": "ev.peers.ei0002",
+    "path": "/data/evidence/fault.hccl.ei0002.004/process_log/debug/plog/plog-29691_1763667454.log",
+    "kind": "timing_signal",
+    "description": "EI0002 burst on peers"
+   },
+   {
+    "id": "ev.rank2.no_cqe",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no error cqe recorded on rank-2"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0002.004",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 slow\nrank-3 timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "slow_node",
+   "network_degradation",
+   "link_unstable"
+  ],
+  "distinguishing_observables": [
+   "per-rank device utilization",
+   "link counter dump",
+   "peer process state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "slow_node"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.slow_tasks"
+   ],
+   "causal_summary": "rank-2 device is degraded",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.5
+  },
+  "difficulty": "L3",
+  "ambiguous": true,
+  "requested_observations": [
+   "per-rank device utilization",
+   "link counter dump",
+   "peer process state"
+  ],
+  "confidence": 0.4,
+  "base_scene_group": "fault.hccl.ei0002"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0015.006",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails during ranktable cluster verification",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.dup_device",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 928,
+      "function": "TopoInfoExchangeAgent::VerifyServerDevicePhysicID",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cluster_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 928,
+      "function": "TopoInfoExchangeAgent::VerifyServerDevicePhysicID",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 176,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.dup_device"
+   ],
+   "removed_artifacts": [
+    "duplicate-check-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "rank-0 and rank-1 both claim device_id 0 on node-a"
+    },
+    {
+     "id": "ev.cluster.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0015 duplicate physical device check rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "duplicate-check-diagnostic": "rank-1 ranktable pre-check diagnostic: node-a device_id 0 is claimed by both\nrank-0 and rank-1; the physical device allocation is duplicated\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "duplicate_device_id"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "two ranks claim the same physical device_id on one server; the cluster consistency check rejects the ranktable",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0015.006/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"1\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"0\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"1\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0015.006/process_log/debug/plog/plog-17009_1763705249.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_exchange_agent.cc:944] [925892][InitGroupStage][RanktableDetect]Rank 0 of node node-a has the same physical device ID 0 as the rank 1\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0015.006/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.cluster.ei0015",
+    "path": "/data/evidence/fault.hccl.ei0015.006/process_log/debug/plog/plog-17009_1763705249.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-0"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0015.006",
+    "stdout": "rank-0 config-error\nrank-1 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_topology_mismatch",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "device_id uniqueness across ranks",
+   "cluster check error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_field_missing"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.cluster.ei0015"
+   ],
+   "causal_summary": "a required ranktable field is absent",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0015"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0014.001",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails during ranktable field validation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.field_absent",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 505,
+      "function": "TopoinfoRanktableConcise::GetSingleDeviceIp",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_ip_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 505,
+      "function": "TopoinfoRanktableConcise::GetSingleDeviceIp",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0014_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 165,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.field_absent"
+   ],
+   "removed_artifacts": [
+    "field-check-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "rank-1 device entry lacks device_ip in a multi-server ranktable"
+    },
+    {
+     "id": "ev.check.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0014 device_ip validation rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "field-check-diagnostic": "rank-1 ranktable pre-check diagnostic: the device entry for rank-1 has no\ndevice_ip while server_count=2; the multi-server field requirement is violated\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_field_missing"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "a multi-server ranktable omits device_ip for rank-1; the field validation rejects it before any handshake",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0014.001/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"rank_id\": \"1\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"2\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"3\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0014.001/process_log/debug/plog/plog-17106_1763687393.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:527] [925892][InitGroupStage][RanktableCheck]'device_ip' is not set correctly, must be set when multi Server or HCCL_INTRA_ROCE_ENABLE enabled\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0014.001/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.check.ei0014",
+    "path": "/data/evidence/fault.hccl.ei0014.001/process_log/debug/plog/plog-17106_1763687393.log",
+    "kind": "timing_signal",
+    "description": "EI0014 on rank-1"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0014.001",
+    "stdout": "rank-0 config-error\nrank-1 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "duplicate_device_id",
+   "rank_topology_mismatch"
+  ],
+  "distinguishing_observables": [
+   "required device_ip in multi-server tables",
+   "validation error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "duplicate_device_id"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.check.ei0014"
+   ],
+   "causal_summary": "two ranks claim one device",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0014"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0014.002",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails during ranktable field validation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.topology_mismatch",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 226,
+      "function": "TopoinfoRanktableConcise::GetServerList",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "server_count_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 226,
+      "function": "TopoinfoRanktableConcise::GetServerList",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0014_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 165,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.topology_mismatch"
+   ],
+   "removed_artifacts": [
+    "topology-check-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "ranktable declares server_count 2 but lists only one server"
+    },
+    {
+     "id": "ev.check.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0014 server count mismatch rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "topology-check-diagnostic": "rank-0 ranktable pre-check diagnostic: declared server_count=2 but server_list\ncontains 1 server; the declared topology does not match the listed servers\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "rank_topology_mismatch"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the ranktable declares two servers but lists one; the server count check rejects the declared topology",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0014.002/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"1\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0014.002/process_log/debug/plog/plog-17022_1763647464.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:245] [925892][InitGroupStage][RanktableCheck]errNo[0x0000000005010001] serverList size[1] neq server num[2]\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0014.002/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.check.ei0014",
+    "path": "/data/evidence/fault.hccl.ei0014.002/process_log/debug/plog/plog-17022_1763647464.log",
+    "kind": "timing_signal",
+    "description": "EI0014 on rank-0"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0014.002",
+    "stdout": "rank-0 config-error\nrank-1 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "duplicate_device_id",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "declared server_count vs server_list entries",
+   "validation error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "duplicate_device_id"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.check.ei0014"
+   ],
+   "causal_summary": "two ranks claim one device",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0014"
+ },
+ {
+  "scenario_id": "fault.hccl.ei0014.003",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "one rank fails the ranktable consistency check during job build",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.rankid_dup_missing",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 108,
+      "function": "TopoinfoRanktableConcise::ParserClusterInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "ranklist_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 108,
+      "function": "TopoinfoRanktableConcise::ParserClusterInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0014_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 165,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.rankid_dup_missing"
+   ],
+   "removed_artifacts": [
+    "rankid-check-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "rank_id 1 is missing and rank_id 2 is duplicated (node-b device0 carries rank_id 2)"
+    },
+    {
+     "id": "ev.check.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0014 rankList rank_id consistency rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "rankid-check-diagnostic": "rank-1 ranktable pre-check diagnostic: rank_id multiset is {0,2,2,3};\nrank_id 1 is missing and rank_id 2 is duplicated (node-a device1, node-b device0)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_value_invalid"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank_id 1 is missing and 2 duplicated; after ParserClusterInfo sorts by rankId, rankList[1].rankId=2 so the local rank-1 consistency check fails",
+  "evidence_files": {
+   "/data/evidence/fault.hccl.ei0014.003/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"2\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"2\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"3\"}]}]}\n",
+   "/data/evidence/fault.hccl.ei0014.003/process_log/debug/plog/plog-17193_1763637894.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:162] [925892][InitGroupStage][RanktableCheck]check rankList[1] rankId[2] failed\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.hccl.ei0014.003/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.check.ei0014",
+    "path": "/data/evidence/fault.hccl.ei0014.003/process_log/debug/plog/plog-17193_1763637894.log",
+    "kind": "timing_signal",
+    "description": "EI0014 on rank-1"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.hccl.ei0014.003",
+    "stdout": "rank-1 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_topology_mismatch",
+   "duplicate_device_id"
+  ],
+  "distinguishing_observables": [
+   "rank_id multiset (duplicate/missing) vs sorted rankList position",
+   "consistency check error text"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "rank_topology_mismatch"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.check.ei0014"
+   ],
+   "causal_summary": "declared server count does not match the topology",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.hccl.ei0014"
+ },
+ {
+  "scenario_id": "fault.vc.gp.001",
+  "family": "gang-partial-start",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "half the ranks never start; the started half reports handshake timeouts",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.quota_reject",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/proportion/proportion.go",
+      "line": 442,
+      "function": "proportionPlugin.OnSessionOpen",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "gang_unschedulable",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "peers_ei0006",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 821,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.quota_reject"
+   ],
+   "removed_artifacts": [
+    "quota-reject-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.podgroup.unschedulable",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "PodGroup Unschedulable: 2/4 tasks in gang unschedulable"
+    },
+    {
+     "id": "ev.queue.quota_event",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "queue quota exceeded event for the job"
+    },
+    {
+     "id": "ev.peers.ei0006",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "started ranks report EI0006 waiting for peers"
+    }
+   ],
+   "absence_signals": [
+    "rank-2-pod-absent"
+   ],
+   "removed_content": {
+    "quota-reject-diagnostic": "rank-2 member admission diagnostic: queue default rejected the gang member\n(requested 8 npu, remaining 4); the rank-2 pod was never created due to quota\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "queue_quota_insufficient"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "queue quota cannot admit all gang members; the short gang never starts and peers time out",
+  "evidence_files": {
+   "/data/evidence/fault.vc.gp.001/topology/podgroup.yaml": "status:\n  conditions:\n  - type: Unschedulable\n    status: \"True\"\n    reason: NotEnoughResources\n    message: \"2/4 tasks in gang unschedulable: queue quota exceeded\"\n",
+   "/data/evidence/fault.vc.gp.001/dl_log/volcano-scheduler/volcano-scheduler-1763686762.log": "Warning QueueQuotaExceeded job/train-job: requested 8 npu, queue default remaining 4\n",
+   "/data/evidence/fault.vc.gp.001/process_log/debug/plog/plog-22231_1763671236.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.403 [hccl_socket_manager.cc:821] [17528][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[0] timeout[120 s]\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.podgroup.unschedulable",
+    "path": "/data/evidence/fault.vc.gp.001/topology/podgroup.yaml",
+    "kind": "state_record",
+    "description": "PodGroup condition"
+   },
+   {
+    "id": "ev.queue.quota_event",
+    "path": "/data/evidence/fault.vc.gp.001/dl_log/volcano-scheduler/volcano-scheduler-1763686762.log",
+    "kind": "state_record",
+    "description": "queue admission events"
+   },
+   {
+    "id": "ev.peers.ei0006",
+    "path": "/data/evidence/fault.vc.gp.001/process_log/debug/plog/plog-22231_1763671236.log",
+    "kind": "timing_signal",
+    "description": "EI0006 on the started ranks"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.gp.001",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 silent\nrank-3 silent\n"
+   }
+  ],
+  "competing_causes": [
+   "gang_missing_member",
+   "device_plugin_alloc_failure"
+  ],
+  "distinguishing_observables": [
+   "queue admission events",
+   "PodGroup condition reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_plugin_alloc_failure"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.podgroup.unschedulable"
+   ],
+   "causal_summary": "device plugin failed to allocate NPUs",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.gp"
+ },
+ {
+  "scenario_id": "fault.vc.gp.002",
+  "family": "gang-partial-start",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "one scheduled member never starts; peers report handshake timeouts",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.alloc_fail",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/server/plugin.go",
+      "line": 865,
+      "function": "PluginServer.Allocate",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "member_never_starts",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "peers_ei0006",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 821,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.alloc_fail"
+   ],
+   "removed_artifacts": [
+    "alloc-fail-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.pod.scheduled",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 pod scheduled to node-b"
+    },
+    {
+     "id": "ev.plugin.alloc_error",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "devicePlugin Allocate reports npu info failure"
+    },
+    {
+     "id": "ev.peers.ei0006",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "started ranks report EI0006"
+    }
+   ],
+   "absence_signals": [
+    "rank-2-container-absent"
+   ],
+   "removed_content": {
+    "alloc-fail-diagnostic": "rank-2 allocation diagnostic: devicePlugin Allocate on node-b failed for\njob-worker-2 (dcmi get device count error); no NPU was assigned to the member\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_plugin_alloc_failure"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 pod is scheduled but device allocation fails on the node; the member never starts",
+  "evidence_files": {
+   "/data/evidence/fault.vc.gp.002/topology/pod-status.yaml": "pod: job-worker-2\nnodeName: node-b\nphase: Pending\nconditions:\n- type: PodScheduled\n  status: \"True\"\n",
+   "/data/evidence/fault.vc.gp.002/dl_log/devicePlugin/devicePlugin-1763652485.log": "[ERROR] device-plugin 2026-03-18-10:31:20 plugin.go:865 get all npus info failed: dcmi get device count error\n",
+   "/data/evidence/fault.vc.gp.002/process_log/debug/plog/plog-25125_1763672945.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.403 [hccl_socket_manager.cc:821] [17528][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[0] timeout[120 s]\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.pod.scheduled",
+    "path": "/data/evidence/fault.vc.gp.002/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-2 pod placement"
+   },
+   {
+    "id": "ev.plugin.alloc_error",
+    "path": "/data/evidence/fault.vc.gp.002/dl_log/devicePlugin/devicePlugin-1763652485.log",
+    "kind": "state_record",
+    "description": "devicePlugin allocate error on node-b"
+   },
+   {
+    "id": "ev.peers.ei0006",
+    "path": "/data/evidence/fault.vc.gp.002/process_log/debug/plog/plog-25125_1763672945.log",
+    "kind": "timing_signal",
+    "description": "EI0006 on the started ranks"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.gp.002",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 silent\nrank-3 timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "image_pull_failure"
+  ],
+  "distinguishing_observables": [
+   "pod scheduled vs container started",
+   "devicePlugin allocate records"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.pod.scheduled"
+   ],
+   "causal_summary": "queue quota blocked the member",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.gp"
+ },
+ {
+  "scenario_id": "fault.vc.gp.003",
+  "family": "gang-partial-start",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "one member stays in container creation; peers report handshake timeouts",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.pull_backoff",
+     "domain": "D3",
+     "component": "kubelet",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "kubernetes docs/tasks/debug-application-cluster/debug-running-pod/#imagepullbackoff",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "member_never_starts",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "peers_ei0006",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 821,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.pull_backoff"
+   ],
+   "removed_artifacts": [
+    "pull-backoff-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.pod.scheduled",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "rank-3 pod scheduled to node-b"
+    },
+    {
+     "id": "ev.kubelet.pull_backoff",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "kubelet events show image pull backoff"
+    },
+    {
+     "id": "ev.peers.ei0006",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "started ranks report EI0006"
+    }
+   ],
+   "absence_signals": [
+    "rank-3-container-absent"
+   ],
+   "removed_content": {
+    "pull-backoff-diagnostic": "rank-3 container diagnostic: image registry/train:latest pull failed on node-b;\nkubelet backs off and the container for job-worker-3 is never created\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "image_pull_failure"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 container image cannot be pulled; the scheduled member never starts and peers time out",
+  "evidence_files": {
+   "/data/evidence/fault.vc.gp.003/topology/pod-status.yaml": "pod: job-worker-3\nnodeName: node-b\nphase: Pending\nconditions:\n- type: PodScheduled\n  status: \"True\"\n",
+   "/data/evidence/fault.vc.gp.003/kubelet-events.log": "Warning Failed job-worker-3: Failed to pull image \"registry/train:latest\": rpc error: code = Unknown\nWarning BackOff job-worker-3: Back-off pulling image \"registry/train:latest\"\n",
+   "/data/evidence/fault.vc.gp.003/process_log/debug/plog/plog-24188_1763673075.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.403 [hccl_socket_manager.cc:821] [17528][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[0] timeout[120 s]\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.pod.scheduled",
+    "path": "/data/evidence/fault.vc.gp.003/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-3 pod placement"
+   },
+   {
+    "id": "ev.kubelet.pull_backoff",
+    "path": "/data/evidence/fault.vc.gp.003/kubelet-events.log",
+    "kind": "state_record",
+    "description": "kubelet events for rank-3 pod"
+   },
+   {
+    "id": "ev.peers.ei0006",
+    "path": "/data/evidence/fault.vc.gp.003/process_log/debug/plog/plog-24188_1763673075.log",
+    "kind": "timing_signal",
+    "description": "EI0006 on the started ranks"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.gp.003",
+    "stdout": "rank-0 timeout\nrank-1 timeout\nrank-2 timeout\nrank-3 silent\n"
+   }
+  ],
+  "competing_causes": [
+   "device_plugin_alloc_failure",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "kubelet image pull events",
+   "pod scheduling state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "peer_pod_unscheduled"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.peers.ei0006"
+   ],
+   "causal_summary": "rank-3 pod was never scheduled",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.gp"
+ },
+ {
+  "scenario_id": "fault.dp.lw.001",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "job stays pending; devices are invisible on the target node",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.discovery_loop",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/server/plugin.go",
+      "line": 296,
+      "function": "PluginServer.ListAndWatch",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "node_no_allocatable",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/server/plugin.go",
+      "line": 296,
+      "function": "PluginServer.ListAndWatch",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "job_pending",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.discovery_loop"
+   ],
+   "removed_artifacts": [
+    "discovery-loop-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.node.allocatable_zero",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "node-a reports zero allocatable NPUs"
+    },
+    {
+     "id": "ev.plugin.restart_loop",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "devicePlugin ListAndWatch restart loop"
+    },
+    {
+     "id": "ev.podgroup.pending",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "PodGroup stays pending with no device fit"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "discovery-loop-diagnostic": "rank-0 target node discovery diagnostic: devicePlugin ListAndWatch on node-a\nrestarts before the device list is published (restartTimes=17); allocatable stays 0\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_plugin_discovery_error"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "devicePlugin discovery keeps restarting; the node advertises no allocatable NPUs and the job never lands",
+  "evidence_files": {
+   "/data/evidence/fault.dp.lw.001/topology/node-a.allocatable": "capacity:\n  huawei.com/Ascend910: 8\nallocatable:\n  huawei.com/Ascend910: 0\n",
+   "/data/evidence/fault.dp.lw.001/dl_log/devicePlugin/devicePlugin-1763632298.log": "[INFO] device-plugin plugin.go:296 receive ListAndWatch from kubelet, deviceType=Ascend910, server restartTimes=17\n[WARN] device-plugin grpc stream closed, deviceType=Ascend910, server restartTimes=17\n",
+   "/data/evidence/fault.dp.lw.001/topology/podgroup.yaml": "status:\n  conditions:\n  - type: Unschedulable\n    status: \"True\"\n    message: \"0/4 tasks in gang unschedulable: no fit node for huawei.com/Ascend910\"\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.node.allocatable_zero",
+    "path": "/data/evidence/fault.dp.lw.001/topology/node-a.allocatable",
+    "kind": "state_record",
+    "description": "node allocatable resources"
+   },
+   {
+    "id": "ev.plugin.restart_loop",
+    "path": "/data/evidence/fault.dp.lw.001/dl_log/devicePlugin/devicePlugin-1763632298.log",
+    "kind": "state_record",
+    "description": "devicePlugin discovery records"
+   },
+   {
+    "id": "ev.podgroup.pending",
+    "path": "/data/evidence/fault.dp.lw.001/topology/podgroup.yaml",
+    "kind": "state_record",
+    "description": "PodGroup condition"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.dp.lw.001",
+    "stdout": "rank-0 no-device\nrank-1 no-device\nrank-2 no-device\nrank-3 no-device\n"
+   }
+  ],
+  "competing_causes": [
+   "device_plugin_alloc_failure",
+   "volcano_config_error"
+  ],
+  "distinguishing_observables": [
+   "node allocatable vs capacity",
+   "ListAndWatch stability"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_plugin_alloc_failure"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.podgroup.pending"
+   ],
+   "causal_summary": "allocation failed for the job's pods",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.dp.lw"
+ },
+ {
+  "scenario_id": "fault.adr.mnt.001",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "single-rank",
+   "summary": "container starts but device initialization fails inside it",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.empty_visible_devices",
+     "domain": "D5",
+     "component": "ascend-docker-runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-docker-runtime",
+      "file": "component/ascend-docker-runtime/runtime/process/process.go",
+      "line": 403,
+      "function": "getValueByDeviceKey",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "container_no_driver",
+     "domain": "D5",
+     "component": "ascend-docker-runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-docker-runtime",
+      "file": "component/ascend-docker-runtime/runtime/process/process.go",
+      "line": 543,
+      "function": "checkVisibleDevice",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "device_init_fail",
+     "domain": "D5",
+     "component": "ascend-docker-runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-docker-runtime",
+      "file": "component/ascend-docker-runtime/runtime/process/process.go",
+      "line": 543,
+      "function": "checkVisibleDevice",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.empty_visible_devices"
+   ],
+   "removed_artifacts": [
+    "mount-fail-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.node.devices_visible",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "node advertises allocatable NPUs"
+    },
+    {
+     "id": "ev.container.driver_missing",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "container lacks driver mount while running"
+    },
+    {
+     "id": "ev.hook.empty_visible_devices",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "runtime hook reports empty ASCEND_VISIBLE_DEVICES (non-fatal; mounts nothing)"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "mount-fail-diagnostic": "rank-0 runtime hook diagnostic: ASCEND_VISIBLE_DEVICES is empty for job-worker-0;\nthe hook mounts no ascend device and /usr/local/Ascend/driver is absent in the container\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "docker_runtime_mount_failure"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "ASCEND_VISIBLE_DEVICES is empty so the runtime hook mounts no NPU devices; the container runs without driver access (non-fatal warning, not a fatal addDevice error)",
+  "evidence_files": {
+   "/data/evidence/fault.adr.mnt.001/topology/node-a.allocatable": "allocatable:\n  huawei.com/Ascend910: 8\n",
+   "/data/evidence/fault.adr.mnt.001/dl_log/ascend-docker-runtime/runtime-run-1763683981.log": "container job-worker-0: running\n/usr/local/Ascend/driver: NOT MOUNTED\n/dev/davinci0: absent\n",
+   "/data/evidence/fault.adr.mnt.001/dl_log/ascend-docker-runtime/hook-run-1763688336.log": "[ERROR] ascend-docker-runtime process.go:403 ASCEND_VISIBLE_DEVICES env variable is empty, will not mount any ascend device\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.node.devices_visible",
+    "path": "/data/evidence/fault.adr.mnt.001/topology/node-a.allocatable",
+    "kind": "state_record",
+    "description": "node allocatable resources"
+   },
+   {
+    "id": "ev.container.driver_missing",
+    "path": "/data/evidence/fault.adr.mnt.001/dl_log/ascend-docker-runtime/runtime-run-1763683981.log",
+    "kind": "state_record",
+    "description": "container mount inspection"
+   },
+   {
+    "id": "ev.hook.empty_visible_devices",
+    "path": "/data/evidence/fault.adr.mnt.001/dl_log/ascend-docker-runtime/hook-run-1763688336.log",
+    "kind": "state_record",
+    "description": "ascend-docker-runtime hook records (non-fatal empty-device warning)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.adr.mnt.001",
+    "stdout": "rank-0 device-init-fail\n"
+   }
+  ],
+  "competing_causes": [
+   "device_plugin_discovery_error",
+   "rank_device_error"
+  ],
+  "distinguishing_observables": [
+   "node device visibility vs container mounts",
+   "hook empty-device warning vs fatal error"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_plugin_discovery_error"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.container.driver_missing"
+   ],
+   "causal_summary": "device plugin never discovered the NPUs",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.adr.mnt"
+ },
+ {
+  "scenario_id": "fault.vc.cfg.001",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "training job is rejected at submission; no ranks ever start",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.job_rejected",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 229,
+      "function": "validateJobQueue",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "no_pods_created",
+     "domain": "D3",
+     "component": "volcano",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.job_rejected"
+   ],
+   "removed_artifacts": [
+    "job-reject-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.vcjob.admission_error",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "vcjob admission rejects the job spec"
+    },
+    {
+     "id": "ev.pods.absent",
+     "kind": "absence_signal",
+     "target": "rank-0",
+     "expected": "no worker pods were ever created"
+    }
+   ],
+   "absence_signals": [
+    "job-not-created"
+   ],
+   "removed_content": {
+    "job-reject-diagnostic": "rank-0 job submission diagnostic: the vcjob references queue prod-queue which is\nabsent from scheduler configuration; admission denies it before any pod exists\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "volcano_config_error"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the job references a queue absent from scheduler configuration; admission rejects it before any pod exists",
+  "evidence_files": {
+   "/data/evidence/fault.vc.cfg.001/dl_log/volcano-scheduler/volcano-scheduler-1763652073.log": "Error from server: admission webhook \"validatejob.volcano.sh\" denied the request: invalid job queue reference: queue \"prod-queue\" not found;\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.vcjob.admission_error",
+    "path": "/data/evidence/fault.vc.cfg.001/dl_log/volcano-scheduler/volcano-scheduler-1763652073.log",
+    "kind": "state_record",
+    "description": "job admission record"
+   },
+   {
+    "id": "ev.pods.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no worker pods exist for the job"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.cfg.001",
+    "stdout": "job not created\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "admission error text",
+   "pod existence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.vcjob.admission_error"
+   ],
+   "causal_summary": "queue quota is exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.cfg"
+ }
+]

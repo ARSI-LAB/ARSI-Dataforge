@@ -1,0 +1,1397 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports HCCL retry fault 8C1F860B and step retry is denied because recover was never reported",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.not_reported",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 517,
+      "function": "CanDoStepRetry",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "grpc_denied",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_service.go",
+      "line": 115,
+      "function": "notifyFaultInfoForJob",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_normal_exit",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.not_reported"
+   ],
+   "removed_artifacts": [
+    "recover-report-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "8C1F860B HCCL retry fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.never_reported",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "RecoverTime is the JobNotRecover sentinel; recover never reported"
+    },
+    {
+     "id": "ev.rank0.retry_configured",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "retry annotation present (rules out annotation missing)"
+    },
+    {
+     "id": "ev.rank0.grpc_type1",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "grpcFormat faults=rank-0:1, step retry denied"
+    },
+    {
+     "id": "ev.rank0.normal_exit",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "normal-fault case, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-grpc-type2",
+    "no-retry-case"
+   ],
+   "removed_content": {
+    "recover-report-record": "job-hccl-001 recover report (node-a, device-0):\ntaskd agent never sent a recover report for rank-0 (job-worker-0);\nRetryMap has no entry -> GetInfo returns RecoverTime=JobNotRecover;\nCanDoStepRetry returns false at the JobNotRecover branch (fault_utils.go:517)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_recover_not_reported"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "job-hccl-001 rank-0 never reports recover (RecoverTime=JobNotRecover); CanDoStepRetry is false at the sentinel branch, the 8C1F860B HCCL fault is reformatted to type 1 and the job exits via normal-fault handling",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.001/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-001)\ntimestamp: \"2026-03-18 12:40:00.000\"\njobId: \"job-hccl-001\"\nfaultCode: \"8C1F860B\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.hccl860b.001/configs/recover-report-status.txt": "# recover report status (job-hccl-001, node-a, device-0)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:40:00\nRecoverTime: 292278994-08-17 15:12:55 (JobNotRecover, raw 9223372036854775807)\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete)\nRetryMap entry: absent (taskd agent never reported recover)\n",
+   "/data/evidence/fault.mindcluster.hccl860b.001/configs/pg-annotation.yaml": "# process group labels/annotations (job-hccl-001, node-a)\nlabels:\n  process-recover-enable: on\nannotations:\n  RecoverStrategies: retry,restart\n",
+   "/data/evidence/fault.mindcluster.hccl860b.001/dl_log/clusterd/clusterd-1763698582.log": "[INFO] clusterd fault_recover_service.go:86 2026-03-18 12:40:05.000 get fault info from fault center={job-hccl-001 [{rank-0 pod-uid-0 0 8C1F860B L2 false false device-0}] [] UnHealthy}\n[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:40:05.100 jobId=job-hccl-001, fault center fault info change format to grpcFormat, faults=rank-0:1\n[INFO] clusterd controller.go:846 2026-03-18 12:40:05.200 jobId=job-hccl-001 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:924 2026-03-18 12:40:05.300 first choose strategy, jobId=job-hccl-001\n[INFO] clusterd controller.go:1048 2026-03-18 12:40:05.900 jobId=job-hccl-001, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.001/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank0.never_reported",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.001/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover never reported (JobNotRecover sentinel)"
+   },
+   {
+    "id": "ev.rank0.retry_configured",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.001/configs/pg-annotation.yaml",
+    "kind": "config",
+    "description": "retry annotation present"
+   },
+   {
+    "id": "ev.rank0.grpc_type1",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.001/dl_log/clusterd/clusterd-1763698582.log",
+    "kind": "log_record",
+    "description": "grpcFormat type 1 (step retry denied)"
+   },
+   {
+    "id": "ev.rank0.normal_exit",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.001/dl_log/clusterd/clusterd-1763698582.log",
+    "kind": "state_record",
+    "description": "normal-fault case, strategy exit"
+   },
+   {
+    "id": "ev.absence.type2",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no grpcFormat faults=rank-0:2 (retry never granted)"
+   },
+   {
+    "id": "ev.absence.retry_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no notifyFaultForRetryFaultCase entry"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.001",
+    "stdout": "rank-0 fault 8C1F860B, recover never reported\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_recover_not_reported",
+   "hccl_recover_window_expired",
+   "hccl_retry_annotation_missing"
+  ],
+  "distinguishing_observables": [
+   "recover report presence (JobNotRecover sentinel)",
+   "retry annotation configuration",
+   "grpcFormat fault type"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_recover_window_expired"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "recover was reported but missed both 10s windows",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports HCCL retry fault 8C1F860B and step retry is denied because the recover window expired",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.window_expired",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 529,
+      "function": "CanDoStepRetry",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "grpc_denied",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_service.go",
+      "line": 115,
+      "function": "notifyFaultInfoForJob",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_normal_exit",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.window_expired"
+   ],
+   "removed_artifacts": [
+    "recover-timing-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "8C1F860B HCCL retry fault on rank-1"
+    },
+    {
+     "id": "ev.rank1.late_recover",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "RecoverTime 25s after FaultTime and 15s before evaluation"
+    },
+    {
+     "id": "ev.rank1.retry_configured",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "retry annotation present (rules out annotation missing)"
+    },
+    {
+     "id": "ev.rank1.grpc_type1",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "grpcFormat faults=rank-1:1, step retry denied"
+    },
+    {
+     "id": "ev.rank1.normal_exit",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "normal-fault case, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-grpc-type2",
+    "no-prompt-recover"
+   ],
+   "removed_content": {
+    "recover-timing-record": "job-hccl-002 recover timing (node-a, device-1):\nrank-1 (job-worker-1) FaultTime 12:42:00, RecoverTime 12:42:25 (25s late);\nevaluation currentTime 12:42:40 is 15s after RecoverTime;\nboth CanDoStepRetry 10s windows missed -> false (fault_utils.go:529)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_recover_window_expired"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "job-hccl-002 rank-1 reports recover 25s after the fault and is evaluated 15s after recover; both CanDoStepRetry 10s windows are missed, the 8C1F860B HCCL fault is reformatted to type 1 and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.002/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-002)\ntimestamp: \"2026-03-18 12:42:00.000\"\njobId: \"job-hccl-002\"\nfaultCode: \"8C1F860B\"\nrank: rank-1\ndevice: device-1\n",
+   "/data/evidence/fault.mindcluster.hccl860b.002/configs/recover-report-status.txt": "# recover report status (job-hccl-002, node-a, device-1)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:42:00\nRecoverTime: 2026-03-18 12:42:25\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete)\ncurrentTime: 2026-03-18 12:42:40\n",
+   "/data/evidence/fault.mindcluster.hccl860b.002/configs/pg-annotation.yaml": "# process group labels/annotations (job-hccl-002, node-a)\nlabels:\n  process-recover-enable: on\nannotations:\n  RecoverStrategies: retry,restart\n",
+   "/data/evidence/fault.mindcluster.hccl860b.002/dl_log/clusterd/clusterd-1763674558.log": "[INFO] clusterd fault_recover_service.go:86 2026-03-18 12:42:40.000 get fault info from fault center={job-hccl-002 [{rank-1 pod-uid-1 1 8C1F860B L2 false false device-1}] [] UnHealthy}\n[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:42:40.100 jobId=job-hccl-002, fault center fault info change format to grpcFormat, faults=rank-1:1\n[INFO] clusterd controller.go:846 2026-03-18 12:42:40.200 jobId=job-hccl-002 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:924 2026-03-18 12:42:40.300 first choose strategy, jobId=job-hccl-002\n[INFO] clusterd controller.go:1048 2026-03-18 12:42:40.900 jobId=job-hccl-002, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.002/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank1.late_recover",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.002/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover late, both 10s windows missed"
+   },
+   {
+    "id": "ev.rank1.retry_configured",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.002/configs/pg-annotation.yaml",
+    "kind": "config",
+    "description": "retry annotation present"
+   },
+   {
+    "id": "ev.rank1.grpc_type1",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.002/dl_log/clusterd/clusterd-1763674558.log",
+    "kind": "log_record",
+    "description": "grpcFormat type 1 (step retry denied)"
+   },
+   {
+    "id": "ev.rank1.normal_exit",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.002/dl_log/clusterd/clusterd-1763674558.log",
+    "kind": "state_record",
+    "description": "normal-fault case, strategy exit"
+   },
+   {
+    "id": "ev.absence.type2",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no grpcFormat faults=rank-1:2"
+   },
+   {
+    "id": "ev.absence.prompt",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no recover within 10s of the fault"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.002",
+    "stdout": "rank-1 fault 8C1F860B, recover window expired\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_recover_not_reported",
+   "hccl_recover_window_expired",
+   "hccl_retry_annotation_missing"
+  ],
+  "distinguishing_observables": [
+   "RecoverTime minus FaultTime vs 10s",
+   "currentTime minus RecoverTime vs 10s",
+   "retry annotation configuration"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_recover_not_reported"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "recover was never reported (JobNotRecover sentinel)",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports HCCL retry fault 8C1F860B and step retry is denied because the retry annotation is missing",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.annotation_missing",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/podgroup/pg_util.go",
+      "line": 89,
+      "function": "JudgeRetryByJobKey",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "grpc_denied",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_service.go",
+      "line": 115,
+      "function": "notifyFaultInfoForJob",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_normal_exit",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.annotation_missing"
+   ],
+   "removed_artifacts": [
+    "retry-annotation-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "8C1F860B HCCL retry fault on rank-2"
+    },
+    {
+     "id": "ev.rank2.prompt_recover",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "recover reported 2s after the fault (timing is fine)"
+    },
+    {
+     "id": "ev.rank2.annotation_no_retry",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "RecoverStrategies annotation lacks retry"
+    },
+    {
+     "id": "ev.rank2.grpc_type1",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "grpcFormat faults=rank-2:1, step retry denied"
+    },
+    {
+     "id": "ev.rank2.normal_exit",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "normal-fault case, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-grpc-type2",
+    "no-retry-annotation"
+   ],
+   "removed_content": {
+    "retry-annotation-record": "job-hccl-003 process group annotation (node-b):\nrank-2 (job-worker-2) RecoverStrategies=restart (no retry);\nJudgeRetryByJobKey false -> GetRetryDeviceFromJob not found;\ncanDoStepRetry false even though recover was prompt (pg_util.go:89)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_retry_annotation_missing"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "job-hccl-003 rank-2 reports recover promptly but the RecoverStrategies annotation lacks retry; JudgeRetryByJobKey is false so the device is never registered for retry, the 8C1F860B HCCL fault is reformatted to type 1 and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.003/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-003)\ntimestamp: \"2026-03-18 12:44:00.000\"\njobId: \"job-hccl-003\"\nfaultCode: \"8C1F860B\"\nrank: rank-2\ndevice: device-2\n",
+   "/data/evidence/fault.mindcluster.hccl860b.003/configs/recover-report-status.txt": "# recover report status (job-hccl-003, node-b, device-2)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:44:00\nRecoverTime: 2026-03-18 12:44:02\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete)\ncurrentTime: 2026-03-18 12:44:05\n",
+   "/data/evidence/fault.mindcluster.hccl860b.003/configs/pg-annotation.yaml": "# process group labels/annotations (job-hccl-003, node-b)\nlabels:\n  process-recover-enable: on\nannotations:\n  RecoverStrategies: restart\n",
+   "/data/evidence/fault.mindcluster.hccl860b.003/dl_log/clusterd/clusterd-1763706851.log": "[INFO] clusterd fault_recover_service.go:86 2026-03-18 12:44:05.000 get fault info from fault center={job-hccl-003 [{rank-2 pod-uid-2 2 8C1F860B L2 false false device-2}] [] UnHealthy}\n[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:44:05.100 jobId=job-hccl-003, fault center fault info change format to grpcFormat, faults=rank-2:1\n[INFO] clusterd controller.go:846 2026-03-18 12:44:05.200 jobId=job-hccl-003 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:924 2026-03-18 12:44:05.300 first choose strategy, jobId=job-hccl-003\n[INFO] clusterd controller.go:1048 2026-03-18 12:44:05.900 jobId=job-hccl-003, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.003/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank2.prompt_recover",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.003/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover reported promptly"
+   },
+   {
+    "id": "ev.rank2.annotation_no_retry",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.003/configs/pg-annotation.yaml",
+    "kind": "config",
+    "description": "RecoverStrategies lacks retry"
+   },
+   {
+    "id": "ev.rank2.grpc_type1",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.003/dl_log/clusterd/clusterd-1763706851.log",
+    "kind": "log_record",
+    "description": "grpcFormat type 1 (step retry denied)"
+   },
+   {
+    "id": "ev.rank2.normal_exit",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.003/dl_log/clusterd/clusterd-1763706851.log",
+    "kind": "state_record",
+    "description": "normal-fault case, strategy exit"
+   },
+   {
+    "id": "ev.absence.type2",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no grpcFormat faults=rank-2:2"
+   },
+   {
+    "id": "ev.absence.retry_annotation",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no retry in the RecoverStrategies annotation"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.003",
+    "stdout": "rank-2 fault 8C1F860B, retry annotation missing\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_recover_not_reported",
+   "hccl_recover_window_expired",
+   "hccl_retry_annotation_missing"
+  ],
+  "distinguishing_observables": [
+   "RecoverStrategies annotation content",
+   "recover report timing",
+   "grpcFormat fault type"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_recover_not_reported"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "recover was never reported (JobNotRecover sentinel)",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 reports HCCL retry fault 8C1F860B and the retry processor re-injects it as a RestartBusiness fault after the grace window",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.grace_reinject",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 282,
+      "function": "addRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cannot_filter",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 233,
+      "function": "processEachNodeRetryFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_reinject",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.grace_reinject"
+   ],
+   "removed_artifacts": [
+    "grace-reinject-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.fault_cm",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "8C1F860B HCCL retry fault on rank-3"
+    },
+    {
+     "id": "ev.rank3.never_reported",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "recover never reported (JobNotRecover sentinel)"
+    },
+    {
+     "id": "ev.rank3.filter_then_cannot",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "filter within 10s grace, cannot-filter after grace expires"
+    },
+    {
+     "id": "ev.rank3.upgrade",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "fault upgrade to restartBusiness, add hccl error"
+    }
+   ],
+   "absence_signals": [
+    "no-linkdown-error",
+    "no-delete-expired-report"
+   ],
+   "removed_content": {
+    "grace-reinject-record": "job-hccl-004 retry-processor reinject decision (node-b, device-3):\nrank-3 (job-worker-3) never reported recover; onceFaultMap holds the HCCL fault;\ngrace expires (currentTime > faultTime+10s) -> cannot filter -> addRetryFault;\nno link-down -> fault upgrade  to restartBusiness (retry_fault_processor.go:282)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_grace_reinject_restart_business"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "job-hccl-004 rank-3 never reports recover; the retry processor filters the 8C1F860B HCCL fault within the 10s grace then cannot filter after it expires, re-injecting from onceFaultMap and upgrading to RestartBusiness with no link-down",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.004/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-004)\ntimestamp: \"2026-03-18 12:46:00.000\"\njobId: \"job-hccl-004\"\nfaultCode: \"8C1F860B\"\nrank: rank-3\ndevice: device-3\n",
+   "/data/evidence/fault.mindcluster.hccl860b.004/configs/recover-report-status.txt": "# recover report status (job-hccl-004, node-b, device-3)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:46:00\nRecoverTime: 292278994-08-17 15:12:55 (JobNotRecover, raw 9223372036854775807)\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete)\nRetryMap entry: absent (taskd agent never reported recover)\n",
+   "/data/evidence/fault.mindcluster.hccl860b.004/dl_log/clusterd/clusterd-1763667948.log": "[WARNING] clusterd retry_fault_processor.go:229 2026-03-18 12:46:02.000 retryProcessor filter retry device: device-3 on node node-b, currentTime: 2026-03-18 12:46:02, faultTime: 2026-03-18 12:46:00, recoverTime: 292278994-08-17 15:12:55 , faultType: 2 \n[WARNING] clusterd retry_fault_processor.go:233 2026-03-18 12:46:12.000 retryProcessor cannot filter retry device: device-3 on node node-b, currentTime: 2026-03-18 12:46:12, faultTime: 2026-03-18 12:46:00, recoverTime: 292278994-08-17 15:12:55 , faultType: 2 \n[INFO] clusterd retry_fault_processor.go:268 2026-03-18 12:46:12.100 node node-b processor.linkdownSwitch map[]\n[INFO] clusterd retry_fault_processor.go:269 2026-03-18 12:46:12.200 node node-b processor.linkdownDevice map[]\n[WARNING] clusterd retry_fault_processor.go:282 2026-03-18 12:46:12.300 fault upgrade  to restartBusiness\n[WARNING] clusterd retry_fault_processor.go:285 2026-03-18 12:46:12.400 nodeName :node-b deviceName: device-3, add hccl error: {2 device-3 L2 RestartBusiness restart 8C1F860B map[8C1F860B:{1773809160000 L2}] false} \n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.004/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank3.never_reported",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.004/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover never reported"
+   },
+   {
+    "id": "ev.rank3.filter_then_cannot",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.004/dl_log/clusterd/clusterd-1763667948.log",
+    "kind": "log_record",
+    "description": "filter then cannot-filter across the grace window"
+   },
+   {
+    "id": "ev.rank3.upgrade",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.004/dl_log/clusterd/clusterd-1763667948.log",
+    "kind": "error_report",
+    "description": "upgrade to restartBusiness, add hccl error"
+   },
+   {
+    "id": "ev.absence.linkdown",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no add linkdown error (no accompanying link-down)"
+   },
+   {
+    "id": "ev.absence.delete_expired",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no delete expired report info (never reported, not TTL-expired)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.004",
+    "stdout": "rank-3 fault 8C1F860B, grace reinject restartBusiness\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_grace_reinject_restart_business",
+   "hccl_recover_report_expired",
+   "hccl_link_down_accompany"
+  ],
+  "distinguishing_observables": [
+   "filter vs cannot-filter grace timing",
+   "link-down presence",
+   "recover report TTL state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_link_down_accompany"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.fault_cm"
+   ],
+   "causal_summary": "a link-down fault accompanied the HCCL fault and suppressed the upgrade",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports HCCL retry fault 8C1F860B and step retry is lost after the recover report TTL expires",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.report_expired",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/collector/Job_report_collector.go",
+      "line": 57,
+      "function": "GetInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "grpc_denied",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_service.go",
+      "line": 115,
+      "function": "notifyFaultInfoForJob",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_normal_exit",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.report_expired"
+   ],
+   "removed_artifacts": [
+    "report-ttl-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "8C1F860B HCCL retry fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.prompt_recover",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "recover reported 2s after the fault, never completed"
+    },
+    {
+     "id": "ev.rank0.ttl_delete",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "delete expired report info 61s after recover (> 60s TTL)"
+    },
+    {
+     "id": "ev.rank0.grpc_type1",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "after expiry grpcFormat faults=rank-0:1, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-fault-upgrade",
+    "no-add-hccl-error"
+   ],
+   "removed_content": {
+    "report-ttl-record": "job-hccl-005 recover report TTL (node-a, device-0):\nrank-0 (job-worker-0) RecoverTime 12:48:02, CompleteTime never set;\nat 12:49:03 (61s > 60s dataExpireTime) GetInfo deletes the report;\nRecoverTime lost -> CanDoStepRetry false -> type 1 (Job_report_collector.go:57)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_recover_report_expired"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "job-hccl-005 rank-0 reports recover promptly but never completes; 61s after recover (> 60s TTL) GetInfo deletes the report, RecoverTime is lost, the 8C1F860B HCCL fault is reformatted to type 1 and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.005/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-005)\ntimestamp: \"2026-03-18 12:48:00.000\"\njobId: \"job-hccl-005\"\nfaultCode: \"8C1F860B\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.hccl860b.005/configs/recover-report-status.txt": "# recover report status (job-hccl-005, node-a, device-0)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:48:00\nRecoverTime: 2026-03-18 12:48:02\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete, raw 9223372036854775807)\nreport TTL: 60s (dataExpireTime); recover never completed\n",
+   "/data/evidence/fault.mindcluster.hccl860b.005/dl_log/clusterd/clusterd-1763679784.log": "[INFO] clusterd fault_recover_service.go:86 2026-03-18 12:48:05.000 get fault info from fault center={job-hccl-005 [{rank-0 pod-uid-0 0 8C1F860B L2 true false device-0}] [] UnHealthy}\n[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:48:05.100 jobId=job-hccl-005, fault center fault info change format to grpcFormat, faults=rank-0:2\n[INFO] clusterd Job_report_collector.go:57 2026-03-18 12:49:03.000 delete expired report info(job-hccl-005, node-a, device-0), info: {1773809282000 9223372036854775807 2}\n[INFO] clusterd fault_recover_service.go:86 2026-03-18 12:49:03.100 get fault info from fault center={job-hccl-005 [{rank-0 pod-uid-0 0 8C1F860B L2 false false device-0}] [] UnHealthy}\n[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:49:03.100 jobId=job-hccl-005, fault center fault info change format to grpcFormat, faults=rank-0:1\n[INFO] clusterd controller.go:846 2026-03-18 12:49:03.200 jobId=job-hccl-005 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:924 2026-03-18 12:49:03.300 first choose strategy, jobId=job-hccl-005\n[INFO] clusterd controller.go:1048 2026-03-18 12:49:03.900 jobId=job-hccl-005, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.005/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank0.prompt_recover",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.005/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover prompt but never completed"
+   },
+   {
+    "id": "ev.rank0.ttl_delete",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.005/dl_log/clusterd/clusterd-1763679784.log",
+    "kind": "log_record",
+    "description": "TTL delete of the recover report"
+   },
+   {
+    "id": "ev.rank0.grpc_type1",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.005/dl_log/clusterd/clusterd-1763679784.log",
+    "kind": "error_report",
+    "description": "type-1 demotion after expiry, strategy exit"
+   },
+   {
+    "id": "ev.absence.upgrade",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault upgrade (once maps wiped while the report was fresh)"
+   },
+   {
+    "id": "ev.absence.add_hccl",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no add hccl error re-injection"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.005",
+    "stdout": "rank-0 fault 8C1F860B, recover report TTL expired\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_grace_reinject_restart_business",
+   "hccl_recover_report_expired",
+   "hccl_link_down_accompany"
+  ],
+  "distinguishing_observables": [
+   "recover report TTL expiry (61s > 60s)",
+   "grpcFormat type transition 2 -> 1",
+   "upgrade absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_grace_reinject_restart_business"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the grace window expired and the fault was re-injected as RestartBusiness",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hccl860b.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F860B"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports HCCL retry fault 8C1F860B with an accompanying device link-down 81078603; the link-down is force-added without a business-restart upgrade",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.link_down",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 290,
+      "function": "addRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cannot_filter",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 233,
+      "function": "processEachNodeRetryFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "hccl_linkdown",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 401,
+      "function": "IsHcclRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F860B",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.link_down"
+   ],
+   "removed_artifacts": [
+    "linkdown-accompany-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "8C1F860B HCCL plus 81078603 link-down on rank-1/device-1"
+    },
+    {
+     "id": "ev.rank1.never_reported",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "recover never reported (JobNotRecover sentinel)"
+    },
+    {
+     "id": "ev.rank1.linkdown_map",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "linkdownDevice map holds device-1, hasLinkDown true"
+    },
+    {
+     "id": "ev.rank1.add_linkdown",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "add linkdown error force-add, no upgrade"
+    }
+   ],
+   "absence_signals": [
+    "no-fault-upgrade",
+    "no-delete-expired-report"
+   ],
+   "removed_content": {
+    "linkdown-accompany-record": "job-hccl-006 link-down accompaniment (node-a, device-1):\nrank-1 (job-worker-1) HCCL 8C1F860B accompanied by link-down 81078603;\nhasLinkDown=true suppresses the RestartBusiness upgrade;\naddRetryFault force-adds the link-down fault (retry_fault_processor.go:290)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hccl_link_down_accompany"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "job-hccl-006 rank-1 has an HCCL 8C1F860B fault accompanied by a device link-down 81078603 on the same node; after the grace expires hasLinkDown suppresses the RestartBusiness upgrade and addRetryFault force-adds the link-down fault instead",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hccl860b.006/configs/fault-cm.yaml": "# fault configmap snapshot (job-hccl-006)\ntimestamp: \"2026-03-18 12:50:00.000\"\njobId: \"job-hccl-006\"\nfaults:\n- faultCode: \"8C1F860B\"\n  rank: rank-1\n  device: device-1\n- faultCode: \"81078603\"\n  rank: rank-1\n  device: device-1\n",
+   "/data/evidence/fault.mindcluster.hccl860b.006/configs/recover-report-status.txt": "# recover report status (job-hccl-006, node-a, device-1)\n# reference clock: UTC+08:00\nFaultTime: 2026-03-18 12:50:00\nRecoverTime: 292278994-08-17 15:12:55 (JobNotRecover, raw 9223372036854775807)\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete)\nRetryMap entry: absent (taskd agent never reported recover)\n",
+   "/data/evidence/fault.mindcluster.hccl860b.006/dl_log/clusterd/clusterd-1763656795.log": "[WARNING] clusterd retry_fault_processor.go:229 2026-03-18 12:50:02.000 retryProcessor filter retry device: device-1 on node node-a, currentTime: 2026-03-18 12:50:02, faultTime: 2026-03-18 12:50:00, recoverTime: 292278994-08-17 15:12:55 , faultType: 2 \n[WARNING] clusterd retry_fault_processor.go:233 2026-03-18 12:50:12.000 retryProcessor cannot filter retry device: device-1 on node node-a, currentTime: 2026-03-18 12:50:12, faultTime: 2026-03-18 12:50:00, recoverTime: 292278994-08-17 15:12:55 , faultType: 2 \n[INFO] clusterd retry_fault_processor.go:268 2026-03-18 12:50:12.100 node node-a processor.linkdownSwitch map[]\n[INFO] clusterd retry_fault_processor.go:269 2026-03-18 12:50:12.200 node node-a processor.linkdownDevice map[node-a:map[device-1:{1 device-1 L2 L2 restart 81078603 map[81078603:{1773809400000 L2}] false}]]\n[WARNING] clusterd retry_fault_processor.go:285 2026-03-18 12:50:12.300 nodeName :node-a deviceName: device-1, add hccl error: {2 device-1 L2 L2 restart 8C1F860B map[8C1F860B:{1773809400000 L2}] false} \n[WARNING] clusterd retry_fault_processor.go:290 2026-03-18 12:50:12.400 nodeName :node-a deviceName: device-1, add linkdown error: {1 device-1 L2 L2 restart 81078603 map[81078603:{1773809400000 L2}] true} \n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.006/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F860B + 81078603 fault configmap"
+   },
+   {
+    "id": "ev.rank1.never_reported",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.006/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover never reported"
+   },
+   {
+    "id": "ev.rank1.linkdown_map",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.006/dl_log/clusterd/clusterd-1763656795.log",
+    "kind": "log_record",
+    "description": "linkdownDevice map populated, hasLinkDown true"
+   },
+   {
+    "id": "ev.rank1.add_linkdown",
+    "path": "/data/evidence/fault.mindcluster.hccl860b.006/dl_log/clusterd/clusterd-1763656795.log",
+    "kind": "error_report",
+    "description": "add linkdown error force-add, no upgrade"
+   },
+   {
+    "id": "ev.absence.upgrade",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault upgrade (hasLinkDown suppresses it)"
+   },
+   {
+    "id": "ev.absence.delete_expired",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no delete expired report info (never reported)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hccl860b.006",
+    "stdout": "rank-1 fault 8C1F860B\nrank-1 linkdown 81078603\n"
+   }
+  ],
+  "competing_causes": [
+   "hccl_grace_reinject_restart_business",
+   "hccl_recover_report_expired",
+   "hccl_link_down_accompany"
+  ],
+  "distinguishing_observables": [
+   "link-down 81078603 presence on the same node",
+   "upgrade absence vs linkdown force-add",
+   "recover report state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_grace_reinject_restart_business"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "no link-down accompanied the fault so it was upgraded to RestartBusiness",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hccl860b"
+ }
+]

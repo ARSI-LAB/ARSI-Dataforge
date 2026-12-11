@@ -1,0 +1,1179 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "taskd recovery init is rejected with 403 on rank-0",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "process_recover_disabled",
+   "owner_transition": {
+    "from": "taskd",
+    "to": "pod-scheduler",
+    "decision": "init_status_403"
+   },
+   "key_decisions": [
+    "Init status.code=403",
+    "controller_initialized=false"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.recover_init_403",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 132,
+      "function": "init_clusterd",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "init_rejected",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 132,
+      "function": "init_clusterd",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.recover_init_403"
+   ],
+   "removed_artifacts": [
+    "taskd-init-policy-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.init_403",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "Init returns 403 and ProcessRecoverEnable is off"
+    },
+    {
+     "id": "ev.taskd.owner",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "owner moves back to pod-scheduler"
+    },
+    {
+     "id": "ev.taskd.controller",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "controller is never initialized and subscribe never starts"
+    }
+   ],
+   "absence_signals": [
+    "no-controller-initialized",
+    "no-subscribe-start"
+   ],
+   "removed_content": {
+    "taskd-init-policy-record": "rank-0 taskd recovery policy (node-a):\nInit status.code=403 because process recovery is disabled;\nthe taskd controller remains absent and ownership returns to pod-scheduler\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_process_recover_disabled"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "rank-0 receives Init status.code=403; process recovery is disabled, the controller is not initialized and ownership returns to pod-scheduler",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.001/dl_log/taskd/taskd-1763643333.log": "[INFO] taskd recover_manager.py:128 2026-03-18 09:00:00.000 Init status.code=403\n[INFO] taskd recover_manager.py:132 2026-03-18 09:00:00.001 ProcessRecoverEnable is off\ncontroller_initialized=false\nsubscribe_started=false\n",
+   "/data/evidence/fault.mindcluster.taskdflow.001/configs/owner-state.txt": "recovery entry=taskd.recovery.flow\nowner=pod-scheduler\ncontroller_initialized=false\nsubscribe_started=false\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.init_403",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.001/dl_log/taskd/taskd-1763643333.log",
+    "kind": "error_report",
+    "description": "taskd Init status.code=403"
+   },
+   {
+    "id": "ev.taskd.owner",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.001/configs/owner-state.txt",
+    "kind": "state_record",
+    "description": "owner transition to pod-scheduler"
+   },
+   {
+    "id": "ev.taskd.controller",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.001/dl_log/taskd/taskd-1763643333.log",
+    "kind": "state_record",
+    "description": "controller and subscribe remain stopped"
+   },
+   {
+    "id": "ev.absence.controller",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no controller initialization success"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.001",
+    "stdout": "rank-0 taskd recovery disabled; owner=pod-scheduler\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_ha_switch_timeout",
+   "taskd_register_retry_exhausted"
+  ],
+  "distinguishing_observables": [
+   "Init status code",
+   "controller initialization state",
+   "owner transition"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_ha_switch_timeout"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.init_403"
+   ],
+   "causal_summary": "the high-availability switch timed out and destroyed the controller",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ },
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 recovery is armed but the switch check times out",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "controller_destroyed",
+   "owner_transition": {
+    "from": "taskd",
+    "to": "pod-scheduler",
+    "decision": "ha_switch_timeout"
+   },
+   "key_decisions": [
+    "high_availability_switch=false",
+    "timeout>600s"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.ha_switch_window",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 363,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "ha_switch_timeout",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 363,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.ha_switch_window"
+   ],
+   "removed_artifacts": [
+    "ha-switch-owner-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.ha_armed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "recovery init succeeds before the switch check"
+    },
+    {
+     "id": "ev.taskd.ha_timeout",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "switch stays off beyond the 600s timeout"
+    },
+    {
+     "id": "ev.taskd.no_register",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "register never starts after controller destruction"
+    }
+   ],
+   "absence_signals": [
+    "no-register-start",
+    "no-controller-survival"
+   ],
+   "removed_content": {
+    "ha-switch-owner-record": "rank-1 taskd recovery switch timeline (node-a):\nrecover init succeeds, then the switch remains off for 605s;\nthe timeout destroys the controller before register and returns ownership"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_ha_switch_timeout"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 taskd recovery starts, the high-availability switch stays off for 605 seconds and the controller is destroyed before register",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.002/dl_log/taskd/taskd-1763679292.log": "[INFO] taskd recover_manager.py:130 2026-03-18 09:10:00.000 init process recover succeed\n[INFO] taskd recover_manager.py:356 2026-03-18 09:10:01.000 init_grpc_process start check high_availability_switch\n[WARNING] taskd recover_manager.py:364 2026-03-18 09:20:06.000 high_availability_switch switch is off for 605s, destroy controller\n",
+   "/data/evidence/fault.mindcluster.taskdflow.002/configs/ha-switch.txt": "entry=taskd.recovery.flow\nelapsed_seconds=605\ntimeout_seconds=600\nregister_started=false\ncontroller_destroyed=true\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.ha_armed",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.002/dl_log/taskd/taskd-1763679292.log",
+    "kind": "state_record",
+    "description": "recover init succeeds and starts the switch check"
+   },
+   {
+    "id": "ev.taskd.ha_timeout",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.002/dl_log/taskd/taskd-1763679292.log",
+    "kind": "error_report",
+    "description": "switch timeout destroys the controller"
+   },
+   {
+    "id": "ev.taskd.no_register",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.002/configs/ha-switch.txt",
+    "kind": "state_record",
+    "description": "register is not reached after the timeout"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.002",
+    "stdout": "rank-1 taskd ha-switch timeout; controller destroyed\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_process_recover_disabled",
+   "taskd_register_retry_exhausted"
+  ],
+  "distinguishing_observables": [
+   "recover init success",
+   "switch elapsed time versus 600 seconds",
+   "register start absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_register_retry_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.ha_timeout"
+   ],
+   "causal_summary": "register retries were exhausted after the switch opened",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ },
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 taskd register retries exhaust before subscribe",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "ownership_indeterminate",
+   "owner_transition": {
+    "from": "taskd-init",
+    "to": "taskd-subscribe",
+    "decision": "retry_exhausted_continue_subscribe"
+   },
+   "key_decisions": [
+    "register_retry_times=3",
+    "start_subscribe without ack"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.register_retry_budget",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 371,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "register_retry_exhausted",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 371,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.register_retry_budget"
+   ],
+   "removed_artifacts": [
+    "register-owner-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.retry_1",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "first register attempt fails"
+    },
+    {
+     "id": "ev.taskd.retry_2",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "second register attempt fails"
+    },
+    {
+     "id": "ev.taskd.retry_3",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "third register attempt reaches the retry limit"
+    },
+    {
+     "id": "ev.taskd.subscribe",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "start_subscribe begins with an indeterminate owner"
+    }
+   ],
+   "absence_signals": [
+    "no-register-success",
+    "no-confirmed-owner"
+   ],
+   "removed_content": {
+    "register-owner-record": "rank-2 taskd recovery registration record (node-a):\nregister retries exhaust at 3; call start_subscribe follows;\nno clusterd acknowledgement confirms ownership"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_register_retry_exhausted"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 taskd register fails three times, then start_subscribe begins without a confirmed clusterd owner",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.003/dl_log/taskd/taskd-1763703366.log": "[ERROR] taskd recover_manager.py:375 2026-03-18 09:30:01.000 retry times: 1\n[ERROR] taskd recover_manager.py:375 2026-03-18 09:30:02.000 retry times: 2\n[ERROR] taskd recover_manager.py:375 2026-03-18 09:30:03.000 retry times: 3\n[ERROR] taskd recover_manager.py:372 2026-03-18 09:30:04.000 recover_manager.register failed, retried to the limit\n[INFO] taskd recover_manager.py:143 2026-03-18 09:30:05.000 call start_subscribe\n",
+   "/data/evidence/fault.mindcluster.taskdflow.003/configs/owner-state.txt": "entry=taskd.recovery.flow\nowner=indeterminate\nregister_retries=3\nsubscribe_started=true\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.retry_1",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.003/dl_log/taskd/taskd-1763703366.log",
+    "kind": "error_report",
+    "description": "first register retry"
+   },
+   {
+    "id": "ev.taskd.retry_2",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.003/dl_log/taskd/taskd-1763703366.log",
+    "kind": "error_report",
+    "description": "second register retry"
+   },
+   {
+    "id": "ev.taskd.retry_3",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.003/dl_log/taskd/taskd-1763703366.log",
+    "kind": "error_report",
+    "description": "retry limit reached"
+   },
+   {
+    "id": "ev.taskd.subscribe",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.003/configs/owner-state.txt",
+    "kind": "state_record",
+    "description": "subscribe starts with an indeterminate owner"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.003",
+    "stdout": "rank-2 register retries exhausted; owner=indeterminate\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_process_recover_disabled",
+   "taskd_ha_switch_timeout"
+  ],
+  "distinguishing_observables": [
+   "retry count",
+   "start_subscribe transition",
+   "ownership acknowledgement"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_process_recover_disabled"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.retry_3"
+   ],
+   "causal_summary": "the Init path returned 403 before register could run",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ },
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 dispatch sees an unregistered action but stays alive",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "listener_continues",
+   "owner_transition": {
+    "from": "taskd-master-agent",
+    "to": "taskd-master-agent",
+    "decision": "action_error_logged_and_swallowed"
+   },
+   "key_decisions": [
+    "action drain_rank missing",
+    "next signal keep-alive"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.action_registry_gap",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 247,
+      "function": "__do_action",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "action_dispatch_error",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 247,
+      "function": "__do_action",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.action_registry_gap"
+   ],
+   "removed_artifacts": [
+    "action-handler-registration"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.action",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "dispatch receives drain_rank"
+    },
+    {
+     "id": "ev.taskd.unregistered",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "drain_rank is absent from the action registry"
+    },
+    {
+     "id": "ev.taskd.listener",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "the listener continues to the next keep-alive signal"
+    }
+   ],
+   "absence_signals": [
+    "no-drain-handler",
+    "no-listener-exit"
+   ],
+   "removed_content": {
+    "action-handler-registration": "rank-3 taskd action registry (node-a):\nsave_and_exit and stop_train are registered; drain_rank is absent;\nthe unregistered action raises inside the dispatch handler and is logged"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_action_dispatch_failed"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 receives drain_rank, but the action is absent from the taskd registry; dispatch logs the error and the listener continues",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.004/dl_log/taskd/taskd-1763630698.log": "[INFO] taskd recover_manager.py:243 2026-03-18 09:40:00.000 do action drain_rank\n[ERROR] taskd recover_manager.py:247 2026-03-18 09:40:00.001 action drain_rank unregistered\n[ERROR] taskd recover_manager.py:256 2026-03-18 09:40:00.002 do action drain_rank err\n[DEBUG] taskd recover_manager.py:223 2026-03-18 09:40:01.000 next signal keep-alive\nlistener=continuing\n",
+   "/data/evidence/fault.mindcluster.taskdflow.004/configs/action-registry.json": "{\"actions\":[\"save_and_exit\",\"stop_train\"]}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.action",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.004/dl_log/taskd/taskd-1763630698.log",
+    "kind": "log_record",
+    "description": "dispatch receives drain_rank"
+   },
+   {
+    "id": "ev.taskd.unregistered",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.004/configs/action-registry.json",
+    "kind": "config",
+    "description": "drain_rank is not registered"
+   },
+   {
+    "id": "ev.taskd.listener",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.004/dl_log/taskd/taskd-1763630698.log",
+    "kind": "state_record",
+    "description": "the listener keeps running after the dispatch error"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.004",
+    "stdout": "rank-3 action drain_rank unregistered; listener continues\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_kill_master_terminal",
+   "taskd_worker_terminal_state_routing"
+  ],
+  "distinguishing_observables": [
+   "action name",
+   "registry membership",
+   "listener continuation"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_kill_master_terminal"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.action"
+   ],
+   "causal_summary": "the master received killMaster and exited after a terminal signal",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ },
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-4 master receives a terminal kill signal",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "master_exit_1",
+   "owner_transition": {
+    "from": "taskd-master-agent",
+    "to": "pod-scheduler",
+    "decision": "kill_master_signal"
+   },
+   "key_decisions": [
+    "signalType=killMaster",
+    "kill_workers=all"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.kill_master_signal",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 218,
+      "function": "__signal_pipe_line",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "kill_master_terminal",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 218,
+      "function": "__signal_pipe_line",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.kill_master_signal"
+   ],
+   "removed_artifacts": [
+    "kill-master-signal-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.kill",
+     "kind": "log_record",
+     "target": "rank-4",
+     "expected": "master receives signalType=killMaster"
+    },
+    {
+     "id": "ev.taskd.destroy",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "the controller is destroyed and the kill flag is set"
+    },
+    {
+     "id": "ev.taskd.exit",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "the master exits with code 1"
+    }
+   ],
+   "absence_signals": [
+    "no-controller-survival",
+    "no-master-exit-0"
+   ],
+   "removed_content": {
+    "kill-master-signal-record": "rank-4 taskd master signal trace (node-a):\nsignalType=killMaster triggers destroy_controller and kill_flag=True;\nmsrun kills all workers and records master exit_code=1"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_kill_master_terminal"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-4/process"
+   ]
+  },
+  "causal_summary": "rank-4 receives killMaster, taskd destroys the controller, msrun kills all workers and the master exits with code 1",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.005/dl_log/taskd/taskd-master-1763695655.log": "[INFO] taskd recover_manager.py:218 2026-03-18 09:50:00.000 signalType=killMaster\n[INFO] taskd recover_manager.py:220 2026-03-18 09:50:00.001 destroy_controller\nkill_flag=True\n",
+   "/data/evidence/fault.mindcluster.taskdflow.005/msrun-master.log": "[INFO] taskd msrun_plugin.py:214 2026-03-18 09:50:00.100 master agent receive killMaster signal\nkill_workers=all\n",
+   "/data/evidence/fault.mindcluster.taskdflow.005/configs/process-state.json": "{\"master\":\"stopped\",\"exit_code\":1}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.kill",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.005/dl_log/taskd/taskd-master-1763695655.log",
+    "kind": "log_record",
+    "description": "taskd master kill-master signal trace"
+   },
+   {
+    "id": "ev.taskd.destroy",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.005/msrun-master.log",
+    "kind": "state_record",
+    "description": "workers are killed by the master"
+   },
+   {
+    "id": "ev.taskd.exit",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.005/configs/process-state.json",
+    "kind": "state_record",
+    "description": "master exit code"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.005",
+    "stdout": "rank-4 killMaster -> destroy controller -> master exit 1\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_action_dispatch_failed",
+   "taskd_worker_terminal_state_routing"
+  ],
+  "distinguishing_observables": [
+   "signal type",
+   "controller state",
+   "master exit code"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_action_dispatch_failed"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.kill"
+   ],
+   "causal_summary": "an unregistered action was logged while the listener continued",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ },
+ {
+  "scenario_id": "fault.mindcluster.taskdflow.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "taskd.recovery.flow"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-5 worker terminal states are being disambiguated",
+   "multi_rank_asymmetric": false,
+   "event_signature": "taskd.recovery.flow",
+   "terminal_state": "terminal_routes_disambiguated",
+   "owner_transition": {
+    "from": "framework-agent",
+    "to": "taskd-monitor",
+    "decision": "failed_unhealthy_reported_not_terminal"
+   },
+   "key_decisions": [
+    "SUCCEEDED=return_success",
+    "STOPPED,EXIT=control_stop"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.worker_state_router",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/framework/agent/pt_agent/pt_agent.py",
+      "line": 70,
+      "function": "invoke_run",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "terminal_state_routing",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/framework/agent/pt_agent/pt_agent.py",
+      "line": 70,
+      "function": "invoke_run",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 2000,
+     "entry_code": "taskd.recovery.flow",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.worker_state_router"
+   ],
+   "removed_artifacts": [
+    "worker-state-routing-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.taskd.failed",
+     "kind": "log_record",
+     "target": "rank-5",
+     "expected": "FAILED reports the fault rank and continues the monitor"
+    },
+    {
+     "id": "ev.taskd.unhealthy",
+     "kind": "log_record",
+     "target": "rank-5",
+     "expected": "UNHEALTHY does not create an additional fault process"
+    },
+    {
+     "id": "ev.taskd.control",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "STOPPED and EXIT are control stops"
+    },
+    {
+     "id": "ev.taskd.succeeded",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "SUCCEEDED returns success"
+    }
+   ],
+   "absence_signals": [
+    "no-failed-exit",
+    "no-success-fault-report"
+   ],
+   "removed_content": {
+    "worker-state-routing-record": "rank-5 worker-state router (node-a):\nSUCCEEDED returns success; FAILED and UNHEALTHY report and continue;\nSTOPPED and EXIT are classified as control stops, not root causes"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "taskd_worker_terminal_state_routing"
+   ],
+   "targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-5/process"
+   ]
+  },
+  "causal_summary": "rank-5 worker states are routed by terminal semantics: success returns, fault states report and continue, and control stops are not faults",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.taskdflow.006/configs/worker-state.trace": "state=FAILED report_fault_rank rank-5 STATUS\nstate=UNHEALTHY no additional fault process\nmessage=STOP worker_group.state=STOPPED\nmessage=EXIT kill_workers exit(1)\n",
+   "/data/evidence/fault.mindcluster.taskdflow.006/configs/state-routing.txt": "SUCCEEDED=return_success\nFAILED,UNHEALTHY=report_and_continue\nSTOPPED,EXIT=control_stop\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.taskd.failed",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.006/configs/worker-state.trace",
+    "kind": "log_record",
+    "description": "FAILED reports the fault rank"
+   },
+   {
+    "id": "ev.taskd.unhealthy",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.006/configs/worker-state.trace",
+    "kind": "log_record",
+    "description": "UNHEALTHY reports no additional fault process"
+   },
+   {
+    "id": "ev.taskd.control",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.006/configs/state-routing.txt",
+    "kind": "state_record",
+    "description": "control stop mapping"
+   },
+   {
+    "id": "ev.taskd.succeeded",
+    "path": "/data/evidence/fault.mindcluster.taskdflow.006/configs/state-routing.txt",
+    "kind": "state_record",
+    "description": "success mapping"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.taskdflow.006",
+    "stdout": "rank-5 worker states route success, fault and control stop separately\n"
+   }
+  ],
+  "competing_causes": [
+   "taskd_action_dispatch_failed",
+   "taskd_kill_master_terminal"
+  ],
+  "distinguishing_observables": [
+   "worker state",
+   "fault report side effect",
+   "terminal exit path"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "taskd_kill_master_terminal"
+   ],
+   "root_cause_targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-5/process"
+   ],
+   "evidence_refs": [
+    "ev.taskd.control"
+   ],
+   "causal_summary": "the master received killMaster and exited instead of routing a worker state",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.taskdflow"
+ }
+]

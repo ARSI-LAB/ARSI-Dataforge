@@ -1,0 +1,1182 @@
+[
+ {
+  "scenario_id": "fault.cann.mem207001.001",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "207001"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtMalloc fails with ACL 207001 on rank-0 during a training step",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.hbm_full",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 90,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "malloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/api_c_memory.cc",
+      "line": 65,
+      "function": "rtMalloc",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "207001",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.hbm_full"
+   ],
+   "removed_artifacts": [
+    "rank-0-alloc-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.err207001",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "207001 with the driver out-of-memory message"
+    },
+    {
+     "id": "ev.rank0.hbm_usage",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "npu-smi shows HBM 31.6 of 32 GB used"
+    },
+    {
+     "id": "ev.host.mem_normal",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 180 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank0.malloc_policy",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "malloc policy is HUGE_FIRST, not huge-only"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-0-alloc-ledger": "rank-0 device memory ledger (node-a, job-worker-0):\nmodel weights 24.0 GB + optimizer states 6.8 GB + activation buffers 0.8 GB\n= 31.6 GB of 32 GB HBM held before the failing 1 GB rtMalloc\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_memory_exhausted"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "rank-0 device HBM held by prior allocations; the next rtMalloc fails with 207001",
+  "evidence_files": {
+   "/data/evidence/fault.cann.mem207001.001/process_log/debug/plog/plog-17073_1763612729.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:02:14.113.403 [api_c_memory.cc:65][17528]Failed to allocate device memory, device_id=0, size=1073741824, ret=207001. driver error:out of memory\n",
+   "/data/evidence/fault.cann.mem207001.001/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 31.6GB\nHBM Free: 0.4GB\n",
+   "/data/evidence/fault.cann.mem207001.001/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 188743680 kB\n",
+   "/data/evidence/fault.cann.mem207001.001/configs/malloc-policy.json": "{\"policy\": \"ACL_MEM_MALLOC_HUGE_FIRST\", \"huge_only\": false}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.err207001",
+    "path": "/data/evidence/fault.cann.mem207001.001/process_log/debug/plog/plog-17073_1763612729.log",
+    "kind": "error_report",
+    "description": "207001 on rank-0 rtMalloc"
+   },
+   {
+    "id": "ev.rank0.hbm_usage",
+    "path": "/data/evidence/fault.cann.mem207001.001/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device-0 HBM nearly full"
+   },
+   {
+    "id": "ev.host.mem_normal",
+    "path": "/data/evidence/fault.cann.mem207001.001/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank0.malloc_policy",
+    "path": "/data/evidence/fault.cann.mem207001.001/configs/malloc-policy.json",
+    "kind": "config",
+    "description": "default huge-first policy"
+   },
+   {
+    "id": "ev.absence.host_oom",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host OOM killer record"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.mem207001.001",
+    "stdout": "rank-0 rtMalloc 207001\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "huge_page_policy_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "HBM usage vs host free memory",
+   "malloc policy flags"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.err207001"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.mem207001"
+ },
+ {
+  "scenario_id": "fault.cann.mem207001.002",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "207001"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "runtime init fails with ACL 207001 on rank-1 before any device allocation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_ram_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 38,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 38,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "207001",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_ram_full"
+   ],
+   "removed_artifacts": [
+    "rank-1-host-proc-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.err207001_host",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "207001 with the host-exhausted device-object message"
+    },
+    {
+     "id": "ev.host.meminfo_low",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 120 MB of 256 GB"
+    },
+    {
+     "id": "ev.rank1.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "rank-1-host-proc-ledger": "node-a host process memory ledger:\ndata-preload worker pid 41022 RSS 240 GB (dataset cached in host RAM)\nrank-1 (job-worker-1) runtime object creation requests 2 GB host memory -> fails\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "host RAM on node-a exhausted; runtime device object creation fails with 207001",
+  "evidence_files": {
+   "/data/evidence/fault.cann.mem207001.002/process_log/debug/plog/plog-17127_1763685669.log": "[ERROR] RUNTIME(17529,python3):2026-03-18-11:05:02.201.110 [errcode_manage.cc:38][17529]Failed to create the device object. The host memory has been exhausted. ret=207001\n",
+   "/data/evidence/fault.cann.mem207001.002/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 122880 kB\n",
+   "/data/evidence/fault.cann.mem207001.002/environment_check/npu-smi-memory.txt": "Device ID: 1\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.err207001_host",
+    "path": "/data/evidence/fault.cann.mem207001.002/process_log/debug/plog/plog-17127_1763685669.log",
+    "kind": "error_report",
+    "description": "207001 host-exhausted message at device object creation"
+   },
+   {
+    "id": "ev.host.meminfo_low",
+    "path": "/data/evidence/fault.cann.mem207001.002/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory nearly exhausted"
+   },
+   {
+    "id": "ev.rank1.hbm_normal",
+    "path": "/data/evidence/fault.cann.mem207001.002/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device-1 HBM healthy"
+   },
+   {
+    "id": "ev.absence.device_oom",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no driver out-of-memory message on this rank"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.mem207001.002",
+    "stdout": "rank-1 device create 207001\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "huge_page_policy_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "device HBM usage"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.err207001_host"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.mem207001"
+ },
+ {
+  "scenario_id": "fault.cann.mem207001.003",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "207001"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "only rank-2 fails rtMalloc with 207001; peer ranks allocate normally",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.huge_only_policy",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl_memory.cc",
+      "line": 348,
+      "function": "ApiImpl::DevMalloc",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "huge_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 90,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "207001",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.huge_only_policy"
+   ],
+   "removed_artifacts": [
+    "rank-2-policy-config"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.err207001",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "207001 driver out-of-memory on rank-2 only"
+    },
+    {
+     "id": "ev.rank2.malloc_type_flag",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "DevMalloc plog policy flag carries HUGE_PAGE_ONLY"
+    },
+    {
+     "id": "ev.host.hugepage_pool",
+     "kind": "state_record",
+     "target": "node-b",
+     "expected": "HugePages_Free 0 while normal pages remain free"
+    },
+    {
+     "id": "ev.rank2.hbm_free",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "HBM free 12 GB, device capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "rank-2-capacity-exhaustion"
+   ],
+   "removed_content": {
+    "rank-2-policy-config": "rank-2 allocator call-site excerpt (node-b, job-worker-2):\naclrtMalloc(&ptr, size, ACL_MEM_MALLOC_HUGE_ONLY)\npeers rank-0/1/3 use ACL_MEM_MALLOC_HUGE_FIRST\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "huge_page_policy_misconfig"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 alone requests huge-only pages while the huge-page pool is empty; normal pages remain free",
+  "evidence_files": {
+   "/data/evidence/fault.cann.mem207001.003/process_log/debug/plog/plog-17290_1763675586.log": "[ERROR] RUNTIME(17530,python3):2026-03-18-11:09:41.305.220 [api_c_memory.cc:65][17530]Failed to allocate device memory, device_id=2, size=1073741824, ret=207001. driver error:out of memory\n[INFO] RUNTIME(17530,python3):2026-03-18-11:09:41.305.100 [api_impl_memory.cc:348][17530]DevMalloc policy flag: HUGE_PAGE_ONLY\n",
+   "/data/evidence/fault.cann.mem207001.003/environment_check/hugepage-pool.txt": "/proc/meminfo excerpt (node-b):\nHugePages_Total: 512\nHugePages_Free: 0\nHugepagesize: 2048 kB\nMemFree: 167772160 kB\n",
+   "/data/evidence/fault.cann.mem207001.003/environment_check/npu-smi-memory.txt": "Device ID: 2\nHBM Total: 32GB\nHBM Used: 20.0GB\nHBM Free: 12.0GB\n",
+   "/data/evidence/fault.cann.mem207001.003/process_log/debug/plog/plog-17099_1763690157.log": "[INFO] RUNTIME(17528,python3):2026-03-18-11:09:41.400.000 [api_c_memory.cc:65][17528]rtMalloc success, device_id=0, size=1073741824, policy=HUGE_FIRST\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.err207001",
+    "path": "/data/evidence/fault.cann.mem207001.003/process_log/debug/plog/plog-17290_1763675586.log",
+    "kind": "error_report",
+    "description": "207001 on rank-2 only"
+   },
+   {
+    "id": "ev.rank2.malloc_type_flag",
+    "path": "/data/evidence/fault.cann.mem207001.003/process_log/debug/plog/plog-17290_1763675586.log",
+    "kind": "log_record",
+    "description": "huge-only policy flag in DevMalloc plog"
+   },
+   {
+    "id": "ev.host.hugepage_pool",
+    "path": "/data/evidence/fault.cann.mem207001.003/environment_check/hugepage-pool.txt",
+    "kind": "state_record",
+    "description": "huge-page pool empty, normal pages free"
+   },
+   {
+    "id": "ev.rank2.hbm_free",
+    "path": "/data/evidence/fault.cann.mem207001.003/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device-2 HBM has free capacity"
+   },
+   {
+    "id": "ev.peers.malloc_ok",
+    "path": "/data/evidence/fault.cann.mem207001.003/process_log/debug/plog/plog-17099_1763690157.log",
+    "kind": "log_record",
+    "description": "peer ranks allocate normally"
+   },
+   {
+    "id": "ev.absence.capacity",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no HBM capacity exhaustion on rank-2"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.mem207001.003",
+    "stdout": "rank-0 ok\nrank-1 ok\nrank-2 rtMalloc 207001\nrank-3 ok\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "per-rank failure asymmetry",
+   "malloc policy flags",
+   "huge-page pool vs HBM free"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.err207001"
+   ],
+   "causal_summary": "rank-2 device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.mem207001"
+ },
+ {
+  "scenario_id": "fault.cann.ee1023.001",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1023"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "stream creation fails with EE1023 on rank-0 at steady-state concurrency",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.stream_overprovision",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "stream_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1023",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.stream_overprovision"
+   ],
+   "removed_artifacts": [
+    "rank-0-concurrency-plan"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.ee1023",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "EE1023 Too many streams are created, retCode 0x7020023"
+    },
+    {
+     "id": "ev.rank0.stream_count_stable",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "device stream count stable at 1024 across snapshots"
+    },
+    {
+     "id": "ev.rank0.create_destroy_paired",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "stream create/destroy counts paired in steady state"
+    },
+    {
+     "id": "ev.device.stream_cap",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "device stream capacity 1024"
+    }
+   ],
+   "absence_signals": [
+    "rank-0-count-growth"
+   ],
+   "removed_content": {
+    "rank-0-concurrency-plan": "rank-0 pipeline concurrency plan (node-a, job-worker-0):\nper-step pipeline creates 1024 concurrent streams by design;\ndevice capacity 1024 leaves no headroom for runtime internal streams\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "stream_overprovision"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "rank-0 pipeline design holds 1024 concurrent streams at the device capacity; the next create fails with EE1023",
+  "evidence_files": {
+   "/data/evidence/fault.cann.ee1023.001/process_log/debug/plog/plog-17039_1763666893.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:14:20.113.403 [stream.cc:711][17528]Failed to alloc stream id, retCode=0x7020023. Resource_Error(EE1023): Alloc Stream resource failed. Reason: Too many streams are created.\n",
+   "/data/evidence/fault.cann.ee1023.001/configs/stream-snapshots.txt": "[INFO] RUNTIME(17528,python3):2026-03-18-11:12:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n[INFO] RUNTIME(17528,python3):2026-03-18-11:13:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n[INFO] RUNTIME(17528,python3):2026-03-18-11:14:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n",
+   "/data/evidence/fault.cann.ee1023.001/configs/stream-lifecycle.txt": "stream lifecycle window (rank-0, prior 60s):\ncreated: 1024\ndestroyed: 1024\nfailing create: stream #1025 at capacity\n",
+   "/data/evidence/fault.cann.ee1023.001/configs/device-cap.json": "{\"device_id\": 0, \"max_stream_count\": 1024}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.ee1023",
+    "path": "/data/evidence/fault.cann.ee1023.001/process_log/debug/plog/plog-17039_1763666893.log",
+    "kind": "error_report",
+    "description": "EE1023 on stream creation"
+   },
+   {
+    "id": "ev.rank0.stream_count_stable",
+    "path": "/data/evidence/fault.cann.ee1023.001/configs/stream-snapshots.txt",
+    "kind": "state_record",
+    "description": "stable high stream count"
+   },
+   {
+    "id": "ev.rank0.create_destroy_paired",
+    "path": "/data/evidence/fault.cann.ee1023.001/configs/stream-lifecycle.txt",
+    "kind": "log_record",
+    "description": "paired create/destroy in steady state"
+   },
+   {
+    "id": "ev.device.stream_cap",
+    "path": "/data/evidence/fault.cann.ee1023.001/configs/device-cap.json",
+    "kind": "config",
+    "description": "device stream capacity"
+   },
+   {
+    "id": "ev.absence.growth",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no monotonic count growth"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.ee1023.001",
+    "stdout": "rank-0 stream create EE1023\n"
+   }
+  ],
+  "competing_causes": [
+   "stream_leak",
+   "stream_resource_contention"
+  ],
+  "distinguishing_observables": [
+   "stream count over time",
+   "create/destroy pairing",
+   "device stream capacity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stream_leak"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.ee1023"
+   ],
+   "causal_summary": "streams were leaked without destroy",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.ee1023"
+ },
+ {
+  "scenario_id": "fault.cann.ee1023.002",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1023"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "stream creation fails with EE1023 on rank-0 after the job runs for several minutes",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.stream_leak",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/runtime.cc",
+      "line": 3924,
+      "function": "Runtime::ReportAllStreamSqInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "stream_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 5000,
+     "entry_code": "EE1023",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.stream_leak"
+   ],
+   "removed_artifacts": [
+    "rank-0-leak-callsite"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.ee1023",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "EE1023 Too many streams are created, retCode 0x7020023"
+    },
+    {
+     "id": "ev.rank0.stream_count_growth",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "stream count grows 128 -> 512 -> 1024"
+    },
+    {
+     "id": "ev.rank0.create_destroy_imbalance",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "created 1024, destroyed 0"
+    }
+   ],
+   "absence_signals": [
+    "rank-0-destroy-calls"
+   ],
+   "removed_content": {
+    "rank-0-leak-callsite": "rank-0 training loop excerpt (node-a, job-worker-0):\nfor step in range(steps):\n    stream = aclrtCreateStream()  # per-iteration create\n    ...  # no aclrtDestroyStream on any path\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "stream_leak"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "rank-0 creates a stream per iteration without destroy; the count grows to capacity and creation fails with EE1023",
+  "evidence_files": {
+   "/data/evidence/fault.cann.ee1023.002/process_log/debug/plog/plog-17018_1763702075.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:21:05.113.403 [stream.cc:711][17528]Failed to alloc stream id, retCode=0x7020023. Resource_Error(EE1023): Alloc Stream resource failed. Reason: Too many streams are created.\n",
+   "/data/evidence/fault.cann.ee1023.002/configs/stream-snapshots.txt": "[INFO] RUNTIME(17528,python3):2026-03-18-11:18:05.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=128\n[INFO] RUNTIME(17528,python3):2026-03-18-11:19:35.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=512\n[INFO] RUNTIME(17528,python3):2026-03-18-11:21:05.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n",
+   "/data/evidence/fault.cann.ee1023.002/configs/stream-lifecycle.txt": "stream lifecycle window (rank-0, job start to failure):\ncreated: 1024\ndestroyed: 0\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.ee1023",
+    "path": "/data/evidence/fault.cann.ee1023.002/process_log/debug/plog/plog-17018_1763702075.log",
+    "kind": "error_report",
+    "description": "EE1023 on stream creation"
+   },
+   {
+    "id": "ev.rank0.stream_count_growth",
+    "path": "/data/evidence/fault.cann.ee1023.002/configs/stream-snapshots.txt",
+    "kind": "state_record",
+    "description": "monotonic stream count growth"
+   },
+   {
+    "id": "ev.rank0.create_destroy_imbalance",
+    "path": "/data/evidence/fault.cann.ee1023.002/configs/stream-lifecycle.txt",
+    "kind": "log_record",
+    "description": "creates without destroys"
+   },
+   {
+    "id": "ev.absence.destroy",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no destroy calls recorded"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.ee1023.002",
+    "stdout": "rank-0 stream create EE1023\n"
+   }
+  ],
+  "competing_causes": [
+   "stream_overprovision",
+   "stream_resource_contention"
+  ],
+  "distinguishing_observables": [
+   "stream count over time",
+   "create/destroy pairing"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stream_overprovision"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.ee1023"
+   ],
+   "causal_summary": "the pipeline was designed above device capacity",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.ee1023"
+ },
+ {
+  "scenario_id": "fault.cann.ee1023.003",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1023"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "only rank-1 fails stream creation with EE1023; peer ranks are healthy",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.colocated_process",
+     "domain": "D2",
+     "component": "inference-service",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/runtime docs/zh/FAQ/EE1023_insufficient_resource.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "stream_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "EE1023",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.colocated_process"
+   ],
+   "removed_artifacts": [
+    "colocated-deployment-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.ee1023",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "EE1023 Too many streams are created on rank-1 only"
+    },
+    {
+     "id": "ev.rank1.device_stream_total",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "device total 1024 streams across two processes"
+    },
+    {
+     "id": "ev.rank1.job_stream_paired",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "this job created 200 streams, paired and modest"
+    },
+    {
+     "id": "ev.device.foreign_pid_streams",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "another pid holds 824 streams on the same device"
+    }
+   ],
+   "absence_signals": [
+    "rank-1-job-count-growth"
+   ],
+   "removed_content": {
+    "colocated-deployment-record": "node-a deployment record:\npid 41022 belongs to a co-located MindIE inference instance bound to device-1 (rank-1's device);\nit holds 824 streams for concurrent request decoding\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "stream_resource_contention"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "a co-located process holds 824 streams on rank-1's device; this job's modest paired creates hit the shared capacity",
+  "evidence_files": {
+   "/data/evidence/fault.cann.ee1023.003/process_log/debug/plog/plog-17120_1763686554.log": "[ERROR] RUNTIME(17529,python3):2026-03-18-11:26:48.201.110 [stream.cc:711][17529]Failed to alloc stream id, retCode=0x7020023. Resource_Error(EE1023): Alloc Stream resource failed. Reason: Too many streams are created.\n",
+   "/data/evidence/fault.cann.ee1023.003/configs/device-streams.txt": "device-1 stream ownership (npu-smi process view):\npid 17529 (job-worker-1): 200 streams\npid 41022: 824 streams\ntotal: 1024 (capacity)\n",
+   "/data/evidence/fault.cann.ee1023.003/configs/stream-lifecycle.txt": "stream lifecycle window (rank-1, job start to failure):\ncreated: 200\ndestroyed: 200\nactive at failure: 200 (stable)\n",
+   "/data/evidence/fault.cann.ee1023.003/environment_check/npu-smi-procs.txt": "Device ID: 1\nProcess id: 17529, Process name: python3\nProcess id: 41022, Process name: python3\n",
+   "/data/evidence/fault.cann.ee1023.003/process_log/debug/plog/plog-17004_1763708327.log": "[INFO] RUNTIME(17528,python3):2026-03-18-11:26:48.300.000 [stream.cc:711][17528]stream id alloc success, device_id=0\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.ee1023",
+    "path": "/data/evidence/fault.cann.ee1023.003/process_log/debug/plog/plog-17120_1763686554.log",
+    "kind": "error_report",
+    "description": "EE1023 on rank-1 only"
+   },
+   {
+    "id": "ev.rank1.device_stream_total",
+    "path": "/data/evidence/fault.cann.ee1023.003/configs/device-streams.txt",
+    "kind": "state_record",
+    "description": "per-process stream ownership on device-1"
+   },
+   {
+    "id": "ev.rank1.job_stream_paired",
+    "path": "/data/evidence/fault.cann.ee1023.003/configs/stream-lifecycle.txt",
+    "kind": "log_record",
+    "description": "this job's creates are paired"
+   },
+   {
+    "id": "ev.device.foreign_pid_streams",
+    "path": "/data/evidence/fault.cann.ee1023.003/environment_check/npu-smi-procs.txt",
+    "kind": "state_record",
+    "description": "two processes share device-1"
+   },
+   {
+    "id": "ev.peers.stream_ok",
+    "path": "/data/evidence/fault.cann.ee1023.003/process_log/debug/plog/plog-17004_1763708327.log",
+    "kind": "log_record",
+    "description": "peer ranks create streams normally"
+   },
+   {
+    "id": "ev.absence.job_growth",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no stream count growth within this job"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.ee1023.003",
+    "stdout": "rank-0 ok\nrank-1 stream create EE1023\nrank-2 ok\nrank-3 ok\n"
+   }
+  ],
+  "competing_causes": [
+   "stream_leak",
+   "stream_overprovision"
+  ],
+  "distinguishing_observables": [
+   "per-process stream ownership",
+   "this job's create/destroy pairing",
+   "per-rank failure asymmetry"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stream_leak"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.ee1023"
+   ],
+   "causal_summary": "this job leaked streams without destroy",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.ee1023"
+ }
+]

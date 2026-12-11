@@ -1,0 +1,843 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.hostcqe4c1f.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "4C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 Host CQE coexists with a current link-down relation and is separated",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_cqe_pair",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/build/relationFaultCustomization.json",
+      "line": 38,
+      "function": "",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "relation_separate",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 694,
+      "function": "getMatchedDevices",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "host_cqe_entry",
+     "domain": "D6",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 74,
+      "function": "HostCqeFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "4C1F8608",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_cqe_pair"
+   ],
+   "removed_artifacts": [
+    "rank-0-host-cqe-relation-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.device_cm",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "current Host CQE 4C1F8608 and relation fault 81078603 are both present"
+    },
+    {
+     "id": "ev.rank0.relation",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "non-A3 job places Host CQE in TriggerFault and matches 81078603"
+    },
+    {
+     "id": "ev.rank0.policy",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "relationFaultCustomization maps 4C1F8608 plus 81078603 to Separate"
+    },
+    {
+     "id": "ev.rank0.default",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "device-plugin default would not handle Host CQE without a relation match"
+    }
+   ],
+   "absence_signals": [
+    "no-timeout-trigger-delay"
+   ],
+   "removed_content": {
+    "rank-0-host-cqe-relation-ledger": "node-a rank-0 host CQE relation cycle:\nIsA3Job=false -> 4C1F8608 is a normal TriggerFault;\ncurrent 81078603 relation is present -> config strategy Separate\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_cqe_relation_separate"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "node-a rank-0 reports Host CQE 4C1F8608 and link-down 81078603 in a non-A3 job; the relation configuration executes Separate",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/host-cqe-device-cm.yaml": "# host CQE device fault configmap snapshot (rank-0)\nDeviceType: Ascend910\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 4C1F8608\n    FaultTime: 2026-03-18 14:00:00.000\n    FaultLevel: NotHandleFault\n  - FaultCode: 81078603\n    FaultTime: 2026-03-18 14:00:01.000\n    FaultLevel: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/relation-result.txt": "# clusterd host CQE relation processor result\nIsA3Job: false\nTriggerFault: [4C1F8608]\nTMOutTriggerFault: []\nRelationFaults: [81078603]\nrelation match: 4C1F8608 -> [81078603]\nprocessing code retained until next cycle removal\nExecutedStrategy: Separate\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/relation-fault-customization.json": "{\"TriggerFault\":\"4C1F8608\",\"RelationFaults\":[\"81078603\"],\"FaultStrategy\":\"Separate\"}\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/device-plugin-fault-defaults.json": "{\"NotHandleFaultCodes\":[\"4C1F8608\",\"81078603\"]}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.device_cm",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/host-cqe-device-cm.yaml",
+    "kind": "state_record",
+    "description": "Host CQE and current link-down relation input"
+   },
+   {
+    "id": "ev.rank0.relation",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "normal trigger path executes Separate"
+   },
+   {
+    "id": "ev.rank0.policy",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/relation-fault-customization.json",
+    "kind": "config",
+    "description": "Host CQE relation strategy"
+   },
+   {
+    "id": "ev.rank0.default",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.001/configs/device-plugin-fault-defaults.json",
+    "kind": "config",
+    "description": "Host CQE and link-down are NotHandleFault by default"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hostcqe4c1f.001",
+    "stdout": "rank-0 host CQE relation 81078603 -> Separate\n"
+   }
+  ],
+  "competing_causes": [
+   "host_cqe_standalone_not_handled",
+   "host_cqe_relation_window_expired"
+  ],
+  "distinguishing_observables": [
+   "current Host CQE and 81078603 relation input",
+   "IsA3Job false",
+   "normal TriggerFault path"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_cqe_standalone_not_handled"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.device_cm",
+    "ev.rank0.relation"
+   ],
+   "causal_summary": "Host CQE appeared without the 81078603 relation fault",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hostcqe4c1f"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hostcqe4c1f.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "4C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 Host CQE is delayed until the relation timeout but remains inside its window",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.a3_timeout_trigger",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 432,
+      "function": "addFaultInfoByCodeType",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "host_cqe_entry",
+     "domain": "D6",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 74,
+      "function": "HostCqeFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "4C1F8608",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "timeout_match",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 368,
+      "function": "isMeetTMOutTriggerFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 4000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.a3_timeout_trigger"
+   ],
+   "removed_artifacts": [
+    "rank-1-a3-timeout-trigger-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.device_cm",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "current Host CQE and link-down relation are both present"
+    },
+    {
+     "id": "ev.rank1.relation",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "A3 job stores Host CQE in TMOutTriggerFault instead of TriggerFault"
+    },
+    {
+     "id": "ev.rank1.timing",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "Host CQE occurs 45 seconds after the relation fault and inside the 300 second window"
+    },
+    {
+     "id": "ev.rank1.policy",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "timeout match applies the Host CQE Separate relation"
+    }
+   ],
+   "absence_signals": [
+    "no-immediate-trigger-match"
+   ],
+   "removed_content": {
+    "rank-1-a3-timeout-trigger-ledger": "node-b rank-1 A3 host CQE cycle:\ninitial TriggerFault is empty; TMOutTriggerFault retains 4C1F8608;\nat relation timeout the 45s delta is <= DealMaxTime 300s -> Separate\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_cqe_a3_timeout_trigger_separate"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-b rank-1 is an A3 job; Host CQE 4C1F8608 waits in TMOutTriggerFault and matches 81078603 at timeout inside the 300 second window",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/host-cqe-device-cm.yaml": "# host CQE device fault configmap snapshot (rank-1)\nDeviceType: Ascend910\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 4C1F8608\n    FaultTime: 2026-03-18 14:00:45.000\n    FaultLevel: NotHandleFault\n  - FaultCode: 81078603\n    FaultTime: 2026-03-18 14:00:00.000\n    FaultLevel: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/relation-result.txt": "# clusterd host CQE relation processor result\nIsA3Job: true\nTriggerFault: []\nTMOutTriggerFault: [4C1F8608]\nRelationFaults: [81078603]\ntimeout trigger holds host CQE for delayed matching\nfault <81078603> meet <4C1F8608> when time out exec\nExecutedStrategy: Separate\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/host-cqe-timing.json": "{\"dealMaxTimeSeconds\":300,\"elapsedSeconds\":45,\"withinDealMaxTime\":true}\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/relation-fault-customization.json": "{\"TriggerFault\":\"4C1F8608\",\"RelationFaults\":[\"81078603\"],\"FaultStrategy\":\"Separate\"}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.device_cm",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/host-cqe-device-cm.yaml",
+    "kind": "state_record",
+    "description": "Host CQE and current link-down relation input"
+   },
+   {
+    "id": "ev.rank1.relation",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "A3 timeout trigger delayed relation match"
+   },
+   {
+    "id": "ev.rank1.timing",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/host-cqe-timing.json",
+    "kind": "state_record",
+    "description": "Host CQE falls inside the relation timeout window"
+   },
+   {
+    "id": "ev.rank1.policy",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.002/configs/relation-fault-customization.json",
+    "kind": "config",
+    "description": "Host CQE relation strategy"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hostcqe4c1f.002",
+    "stdout": "rank-1 A3 host CQE timeout-trigger -> Separate\n"
+   }
+  ],
+  "competing_causes": [
+   "host_cqe_relation_separate",
+   "host_cqe_relation_window_expired"
+  ],
+  "distinguishing_observables": [
+   "A3 job flag",
+   "Host CQE stored in TMOutTriggerFault",
+   "fault-time delta inside DealMaxTime"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_cqe_relation_window_expired"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.timing",
+    "ev.rank1.relation"
+   ],
+   "causal_summary": "the Host CQE arrived after the relation timeout window",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hostcqe4c1f"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hostcqe4c1f.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "4C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 Host CQE and link-down relationship is present but too far apart for separation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_cqe_expired",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 368,
+      "function": "isMeetTMOutTriggerFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "host_cqe_entry",
+     "domain": "D6",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 74,
+      "function": "HostCqeFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "4C1F8608",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "timeout_rejects",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 368,
+      "function": "isMeetTMOutTriggerFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 4000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_cqe_expired"
+   ],
+   "removed_artifacts": [
+    "rank-2-expired-timeout-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.device_cm",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "current Host CQE postdates the link-down relation fault"
+    },
+    {
+     "id": "ev.rank2.relation",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "A3 timeout-trigger entry is dropped when the time delta exceeds DealMaxTime"
+    },
+    {
+     "id": "ev.rank2.timing",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "Host CQE occurs 375 seconds after the relation and outside the 300 second window"
+    },
+    {
+     "id": "ev.rank2.policy",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "the Separate relation is configured but cannot be applied outside the window"
+    }
+   ],
+   "absence_signals": [
+    "no-timeout-window-match"
+   ],
+   "removed_content": {
+    "rank-2-expired-timeout-ledger": "node-b rank-2 host CQE timeout cycle:\nTMOutTriggerFault contains 4C1F8608;\n375s delta > DealMaxTime 300s -> trigger is dropped, no Separate strategy\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_cqe_relation_window_expired"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-b rank-2 Host CQE arrives 375 seconds after link-down 81078603; the A3 timeout-trigger window is 300 seconds, so Separate is not applied",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/host-cqe-device-cm.yaml": "# host CQE device fault configmap snapshot (rank-2)\nDeviceType: Ascend910\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 4C1F8608\n    FaultTime: 2026-03-18 14:06:15.000\n    FaultLevel: NotHandleFault\n  - FaultCode: 81078603\n    FaultTime: 2026-03-18 14:00:00.000\n    FaultLevel: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/relation-result.txt": "# clusterd host CQE relation processor result\nIsA3Job: true\nTriggerFault: []\nTMOutTriggerFault: [4C1F8608]\nRelationFaults: [81078603]\ntimed-out host CQE dropped outside relation window\nNodeStrategy: Unchanged\nExecutedStrategy: Unchanged\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/host-cqe-timing.json": "{\"dealMaxTimeSeconds\":300,\"elapsedSeconds\":375,\"withinDealMaxTime\":false}\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/relation-fault-customization.json": "{\"TriggerFault\":\"4C1F8608\",\"RelationFaults\":[\"81078603\"],\"FaultStrategy\":\"Separate\"}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.device_cm",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/host-cqe-device-cm.yaml",
+    "kind": "state_record",
+    "description": "Host CQE and current link-down relation input"
+   },
+   {
+    "id": "ev.rank2.relation",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "expired Host CQE is not separated"
+   },
+   {
+    "id": "ev.rank2.timing",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/host-cqe-timing.json",
+    "kind": "state_record",
+    "description": "Host CQE falls outside the relation timeout window"
+   },
+   {
+    "id": "ev.rank2.policy",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.003/configs/relation-fault-customization.json",
+    "kind": "config",
+    "description": "configured Host CQE relation"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hostcqe4c1f.003",
+    "stdout": "rank-2 A3 host CQE outside window -> unchanged\n"
+   }
+  ],
+  "competing_causes": [
+   "host_cqe_a3_timeout_trigger_separate",
+   "host_cqe_standalone_not_handled"
+  ],
+  "distinguishing_observables": [
+   "fault-time delta outside DealMaxTime",
+   "A3 timeout-trigger entry removal",
+   "unchanged node strategy"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_cqe_a3_timeout_trigger_separate"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.timing"
+   ],
+   "causal_summary": "the Host CQE remained inside the 300 second timeout window",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hostcqe4c1f"
+ },
+ {
+  "scenario_id": "fault.mindcluster.hostcqe4c1f.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "4C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 reports Host CQE without a link-down relation and remains not handled",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_cqe_default",
+     "domain": "D6",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/build/faultCode.json",
+      "line": 12,
+      "function": "NotHandleFaultCodes",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "no_relation_match",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 479,
+      "function": "handleJobFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "host_cqe_entry",
+     "domain": "D6",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 74,
+      "function": "HostCqeFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 3000,
+     "entry_code": "4C1F8608",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_cqe_default"
+   ],
+   "removed_artifacts": [
+    "rank-3-standalone-host-cqe-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.device_cm",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "Host CQE is present and the 81078603 relation fault is absent"
+    },
+    {
+     "id": "ev.rank3.relation",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "relation processor has a trigger but no relation input and returns no match"
+    },
+    {
+     "id": "ev.rank3.default",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "device-plugin default marks Host CQE NotHandleFault"
+    }
+   ],
+   "absence_signals": [
+    "no-relation-input"
+   ],
+   "removed_content": {
+    "rank-3-standalone-host-cqe-ledger": "node-c rank-3 host CQE cycle:\n4C1F8608 is present in TriggerFault;\nno 81078603 relation input -> no matched relation table -> NotHandleFault\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_cqe_standalone_not_handled"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-3/process"
+   ]
+  },
+  "causal_summary": "node-c rank-3 reports Host CQE 4C1F8608 without the 81078603 relation fault, so no relation table matches and the default is NotHandleFault",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/host-cqe-device-cm.yaml": "# host CQE device fault configmap snapshot (rank-3)\nDeviceType: Ascend910\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 4C1F8608\n    FaultTime: 2026-03-18 14:02:00.000\n    FaultLevel: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/relation-result.txt": "# clusterd host CQE relation processor result\nIsA3Job: false\nTriggerFault: [4C1F8608]\nTMOutTriggerFault: []\nRelationFaults: []\nrelation match: none\nNodeStrategy: NotHandleFault\nExecutedStrategy: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/device-plugin-fault-defaults.json": "{\"NotHandleFaultCodes\":[\"4C1F8608\",\"81078603\"]}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.device_cm",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/host-cqe-device-cm.yaml",
+    "kind": "state_record",
+    "description": "standalone Host CQE without link-down relation"
+   },
+   {
+    "id": "ev.rank3.relation",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "no relation table matches a standalone Host CQE"
+   },
+   {
+    "id": "ev.rank3.default",
+    "path": "/data/evidence/fault.mindcluster.hostcqe4c1f.004/configs/device-plugin-fault-defaults.json",
+    "kind": "config",
+    "description": "Host CQE default handling"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.hostcqe4c1f.004",
+    "stdout": "rank-3 standalone host CQE -> NotHandleFault\n"
+   }
+  ],
+  "competing_causes": [
+   "host_cqe_relation_separate",
+   "host_cqe_a3_timeout_trigger_separate"
+  ],
+  "distinguishing_observables": [
+   "absence of the 81078603 relation fault",
+   "no matched relation table",
+   "device-plugin NotHandleFault default"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_cqe_relation_separate"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.device_cm"
+   ],
+   "causal_summary": "the current link-down relation matched and executed Separate",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.hostcqe4c1f"
+ }
+]

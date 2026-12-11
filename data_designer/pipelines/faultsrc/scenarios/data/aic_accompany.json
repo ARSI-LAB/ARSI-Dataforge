@@ -1,0 +1,1406 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.aic8009.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports AIC bus error 80C98009 alongside an HBM UCE 2s later; the AIC fault disappears from the processed fault list",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.accompany",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 128,
+      "function": "filterFaultDevice",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "uce_time_cached",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 62,
+      "function": "uceAccompanyFaultInQueForNode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_filtered",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.accompany"
+   ],
+   "removed_artifacts": [
+    "accompany-verdict-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "80C98009 AIC plus 80E01801 UCE 2s later on device-0"
+    },
+    {
+     "id": "ev.rank0.filter_log",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "filter uce accompany fault, |dt|=2s <= 5s inclusive window"
+    },
+    {
+     "id": "ev.rank0.processed",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "processed CM retains the UCE, AIC removed"
+    },
+    {
+     "id": "ev.rank0.config_p",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "no FaultDuration entry: device-plugin queuing disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-cannot-filter",
+    "no-dp-queuing-logs"
+   ],
+   "removed_content": {
+    "accompany-verdict-record": "node-a device-0 uce-accompany verdict:\nrank-0 AIC 80C98009 at 13:00:00, UCE 80E01801 at 13:00:02 (|dt|=2000ms);\nisAccompaniedFaultByUce true (<= 5000ms inclusive) -> DelFaultAndFix;\nfilter uce accompany fault Warnf (uce_accompany_fault_processor.go:128)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_accompany_hbm_uce"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "node-a device-0 reports AIC bus error 80C98009 at 13:00:00 and HBM UCE 80E01801 at 13:00:02; |dt|=2s within the inclusive 5s window, clusterd filters the AIC fault as an accompany of the UCE and retains the UCE",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.001/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\ntimestamp: \"2026-03-18 13:00:03.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-0\n  rank: rank-0\n  faultTime: \"2026-03-18 13:00:00.000\"\n- faultCode: \"80E01801\"\n  device: device-0\n  rank: rank-0\n  faultTime: \"2026-03-18 13:00:02.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.001/dl_log/clusterd/clusterd-1763631201.log": "[WARNING] clusterd uce_accompany_fault_processor.go:128 2026-03-18 13:00:03.000 filter uce accompany fault {CardUnhealthy device-0 RestartRequest RestartRequest RestartRequest 80C98009 map[80C98009:{1773810000000 RestartRequest}] false} on node node-a, fault time: 2026-03-18 13:00:00\n",
+   "/data/evidence/fault.mindcluster.aic8009.001/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:00:03.000\"\nretained faults:\n- 80E01801 device-0 rank-0\n",
+   "/data/evidence/fault.mindcluster.aic8009.001/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration: []\n# no HBM double-bit entry -> association queuing disabled (fault_code.go:1015)\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.001/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009 + 80E01801 device fault configmap"
+   },
+   {
+    "id": "ev.rank0.filter_log",
+    "path": "/data/evidence/fault.mindcluster.aic8009.001/dl_log/clusterd/clusterd-1763631201.log",
+    "kind": "log_record",
+    "description": "accompany filter verdict"
+   },
+   {
+    "id": "ev.rank0.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.001/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: UCE retained, AIC removed"
+   },
+   {
+    "id": "ev.rank0.config_p",
+    "path": "/data/evidence/fault.mindcluster.aic8009.001/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "pass-through config (no queuing)"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot filter uce accompany like fault (retained branch never fired)"
+   },
+   {
+    "id": "ev.absence.dp_queuing",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device-plugin fault event que logs (queuing disabled)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.001",
+    "stdout": "rank-0 fault 80C98009, filtered as uce accompany\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_accompany_hbm_uce",
+   "aic_standalone_bus_error",
+   "aic_uce_outside_window"
+  ],
+  "distinguishing_observables": [
+   "UCE 80E01801 presence and |dt| vs 5s",
+   "filter vs cannot-filter verdict log",
+   "processed CM retention"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_standalone_bus_error"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the AIC fault was standalone and retained after the diagnosis window",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ },
+ {
+  "scenario_id": "fault.mindcluster.aic8009.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports AIC bus error 80C98009 with no accompanying UCE; the fault stays in the processed fault list after the diagnosis window",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.standalone",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 145,
+      "function": "filterFaultDevice",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "no_uce_sentinel",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 161,
+      "function": "getDeviceUceFaultTime",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.standalone"
+   ],
+   "removed_artifacts": [
+    "standalone-verdict-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "80C98009 AIC alone on device-1, no UCE code"
+    },
+    {
+     "id": "ev.rank1.cannot_filter",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "cannot filter after 5s window, uce time is the MaxInt64 sentinel"
+    },
+    {
+     "id": "ev.rank1.processed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "processed CM retains the AIC fault (AddFaultAndFix)"
+    },
+    {
+     "id": "ev.rank1.never_recovered",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "recover never reported (rules out business-plane accompany)"
+    },
+    {
+     "id": "ev.rank1.config_p",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "no FaultDuration entry: device-plugin queuing disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-filter-log",
+    "no-uce-code"
+   ],
+   "removed_content": {
+    "standalone-verdict-record": "node-a device-1 uce-accompany verdict:\nrank-1 AIC 80C98009 at 13:02:00, no UCE ever observed;\ngetDeviceUceFaultTime returns DeviceNotFault=MaxInt64 (sentinel render);\ncurrentTime 13:02:06 exceeds the 5s window -> AddFaultAndFix retained\n(uce_accompany_fault_processor.go:145)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_standalone_bus_error"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a device-1 reports AIC bus error 80C98009 with no UCE ever observed; after the 5s diagnosis window clusterd cannot filter it (uce time is the DeviceNotFault MaxInt64 sentinel) and retains it as a standalone bus error",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.002/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\ntimestamp: \"2026-03-18 13:02:06.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-1\n  rank: rank-1\n  faultTime: \"2026-03-18 13:02:00.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.002/dl_log/clusterd/clusterd-1763634743.log": "[WARNING] clusterd uce_accompany_fault_processor.go:147 2026-03-18 13:02:06.000 cannot filter uce accompany like fault {CardUnhealthy device-1 RestartRequest RestartRequest RestartRequest 80C98009 map[80C98009:{1773810120000 RestartRequest}] false} on node node-a, uce fault time: 292278994-08-17 15:12:55\n",
+   "/data/evidence/fault.mindcluster.aic8009.002/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:02:06.000\"\nretained faults:\n- 80C98009 device-1 rank-1\n",
+   "/data/evidence/fault.mindcluster.aic8009.002/configs/recover-report-status.txt": "# recover report status (node-a, device-1)\n# reference clock: UTC+08:00\nRecoverTime: 292278994-08-17 15:12:55 (JobNotRecover, raw 9223372036854775807)\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete, raw 9223372036854775807)\n# GetInfoWithoutJobId reads the raw report with no TTL check (Job_report_collector.go:78)\n",
+   "/data/evidence/fault.mindcluster.aic8009.002/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration: []\n# no HBM double-bit entry -> association queuing disabled (fault_code.go:1015)\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.002/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009-only device fault configmap"
+   },
+   {
+    "id": "ev.rank1.cannot_filter",
+    "path": "/data/evidence/fault.mindcluster.aic8009.002/dl_log/clusterd/clusterd-1763634743.log",
+    "kind": "log_record",
+    "description": "cannot-filter verdict with sentinel uce time"
+   },
+   {
+    "id": "ev.rank1.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.002/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: AIC retained"
+   },
+   {
+    "id": "ev.rank1.never_recovered",
+    "path": "/data/evidence/fault.mindcluster.aic8009.002/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover never reported (JobNotRecover sentinel)"
+   },
+   {
+    "id": "ev.rank1.config_p",
+    "path": "/data/evidence/fault.mindcluster.aic8009.002/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "pass-through config (no queuing)"
+   },
+   {
+    "id": "ev.absence.filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no filter uce accompany fault (accompany branch never fired)"
+   },
+   {
+    "id": "ev.absence.uce",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 80E01801 UCE code in any configmap"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.002",
+    "stdout": "rank-1 fault 80C98009, retained standalone\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_accompany_hbm_uce",
+   "aic_standalone_bus_error",
+   "aic_uce_outside_window"
+  ],
+  "distinguishing_observables": [
+   "sentinel vs real uce fault time in the verdict log",
+   "UCE code presence",
+   "processed CM retention"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_accompany_hbm_uce"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "the AIC fault was filtered as an accompany of an HBM UCE",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ },
+ {
+  "scenario_id": "fault.mindcluster.aic8009.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports AIC bus error 80C98009 and an HBM UCE 8s later; both faults remain in the processed fault list",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.outside_window",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 166,
+      "function": "isAccompaniedFaultByUce",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "abs_window_check",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 166,
+      "function": "isAccompaniedFaultByUce",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.outside_window"
+   ],
+   "removed_artifacts": [
+    "outside-window-verdict-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "80C98009 AIC and 80E01801 UCE 8s apart on device-2"
+    },
+    {
+     "id": "ev.rank2.cannot_filter",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "cannot filter with the REAL uce time (not the sentinel)"
+    },
+    {
+     "id": "ev.rank2.processed",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "processed CM retains both faults as independent"
+    },
+    {
+     "id": "ev.rank2.config_p",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "no FaultDuration entry: device-plugin queuing disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-filter-log",
+    "no-sentinel-uce-time"
+   ],
+   "removed_content": {
+    "outside-window-verdict-record": "node-b device-2 uce-accompany verdict:\nrank-2 AIC 80C98009 at 13:04:00, UCE 80E01801 at 13:04:08 (|dt|=8000ms);\nisAccompaniedFaultByUce false (> 5000ms) and the 5s window exceeded;\nAddFaultAndFix retains both as independent faults\n(uce_accompany_fault_processor.go:166)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_uce_outside_window"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-b device-2 reports AIC bus error 80C98009 at 13:04:00 and HBM UCE 80E01801 at 13:04:08; |dt|=8s exceeds the 5s accompany window, clusterd retains both as independent faults and the cannot-filter log carries the real uce time",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.003/configs/fault-cm.yaml": "# device fault configmap snapshot (node-b)\ntimestamp: \"2026-03-18 13:04:09.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-2\n  rank: rank-2\n  faultTime: \"2026-03-18 13:04:00.000\"\n- faultCode: \"80E01801\"\n  device: device-2\n  rank: rank-2\n  faultTime: \"2026-03-18 13:04:08.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.003/dl_log/clusterd/clusterd-1763701602.log": "[WARNING] clusterd uce_accompany_fault_processor.go:147 2026-03-18 13:04:09.000 cannot filter uce accompany like fault {CardUnhealthy device-2 RestartRequest RestartRequest RestartRequest 80C98009 map[80C98009:{1773810240000 RestartRequest}] false} on node node-b, uce fault time: 2026-03-18 13:04:08\n",
+   "/data/evidence/fault.mindcluster.aic8009.003/configs/device-cm-processed.txt": "# processed device fault configmap (node-b, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:04:09.000\"\nretained faults:\n- 80C98009 device-2 rank-2\n- 80E01801 device-2 rank-2\n",
+   "/data/evidence/fault.mindcluster.aic8009.003/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-b)\nFaultDuration: []\n# no HBM double-bit entry -> association queuing disabled (fault_code.go:1015)\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.003/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009 + 80E01801 device fault configmap (8s apart)"
+   },
+   {
+    "id": "ev.rank2.cannot_filter",
+    "path": "/data/evidence/fault.mindcluster.aic8009.003/dl_log/clusterd/clusterd-1763701602.log",
+    "kind": "log_record",
+    "description": "cannot-filter verdict with real uce time"
+   },
+   {
+    "id": "ev.rank2.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.003/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: both faults retained"
+   },
+   {
+    "id": "ev.rank2.config_p",
+    "path": "/data/evidence/fault.mindcluster.aic8009.003/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "pass-through config (no queuing)"
+   },
+   {
+    "id": "ev.absence.filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no filter uce accompany fault (accompany branch never fired)"
+   },
+   {
+    "id": "ev.absence.sentinel",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no MaxInt64 sentinel uce time (a real UCE was observed)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.003",
+    "stdout": "rank-2 fault 80C98009, independent of uce\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_accompany_hbm_uce",
+   "aic_standalone_bus_error",
+   "aic_uce_outside_window"
+  ],
+  "distinguishing_observables": [
+   "|dt| vs the 5s accompany window",
+   "real vs sentinel uce time in the verdict log",
+   "processed CM retention of both faults"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_accompany_hbm_uce"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the AIC fault was filtered as an accompany of the UCE",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ },
+ {
+  "scenario_id": "fault.mindcluster.aic8009.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 reports AIC bus error 80C98009 exactly 5s before an HBM UCE; device-plugin reports it but the processed fault list still drops it",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.boundary",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+      "line": 341,
+      "function": "aicFaultEventOutQue",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "aic_queued",
+     "domain": "D3",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+      "line": 1098,
+      "function": "newFaultInfosForHBMErr",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_filtered",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.boundary"
+   ],
+   "removed_artifacts": [
+    "boundary-split-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.fault_cm",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "80C98009 AIC and 80E01801 UCE exactly 5000ms apart on device-3"
+    },
+    {
+     "id": "ev.rank3.dp_report",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "device-plugin strict < fails at 5000ms; after-window standalone report (typo log)"
+    },
+    {
+     "id": "ev.rank3.filter_log",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "clusterd inclusive <= filters the same event as accompany"
+    },
+    {
+     "id": "ev.rank3.processed",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "processed CM retains the UCE, AIC removed"
+    },
+    {
+     "id": "ev.rank3.config_q",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "FaultDuration covers the HBM double-bit code: queuing active"
+    }
+   ],
+   "absence_signals": [
+    "no-dp-delete-log",
+    "no-cannot-filter"
+   ],
+   "removed_content": {
+    "boundary-split-record": "node-b device-3 rank-3 boundary split at |dt|=5000ms:\ndevice-plugin aicFaultEventOutQue strict Abs < 5000 fails (no delete);\nnow-aic=6000ms > 5000 -> standalone report (fault_code.go:350 typo log);\nclusterd isAccompaniedFaultByUce Abs <= 5000 succeeds -> filter Warnf;\nthe two layers split verdicts and clusterd's filter wins (fault_code.go:341)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_boundary_split_verdict"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "node-b device-3 has an AIC 80C98009 and UCE 80E01801 exactly 5000ms apart with queuing active; device-plugin's strict < 5000 does not delete it and reports it standalone after the window, while clusterd's inclusive <= 5000 filters it as accompany - the boundary inequality split decides the final removal",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.004/configs/fault-cm.yaml": "# device fault configmap snapshot (node-b)\ntimestamp: \"2026-03-18 13:06:07.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-3\n  rank: rank-3\n  faultTime: \"2026-03-18 13:06:00.000\"\n- faultCode: \"80E01801\"\n  device: device-3\n  rank: rank-3\n  faultTime: \"2026-03-18 13:06:05.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.004/dl_log/devicePlugin/devicePlugin-1763660600.log": "[INFO] ascend-device-plugin fault_code.go:350 2026-03-18 13:06:06.000 device  3elete event in fault event que, aic event time 1773810360000 now time 1773810366000\n",
+   "/data/evidence/fault.mindcluster.aic8009.004/dl_log/clusterd/clusterd-1763694909.log": "[WARNING] clusterd uce_accompany_fault_processor.go:128 2026-03-18 13:06:07.000 filter uce accompany fault {CardUnhealthy device-3 RestartRequest RestartRequest RestartRequest 80C98009 map[80C98009:{1773810360000 RestartRequest}] false} on node node-b, fault time: 2026-03-18 13:06:00\n",
+   "/data/evidence/fault.mindcluster.aic8009.004/configs/device-cm-processed.txt": "# processed device fault configmap (node-b, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:06:07.000\"\nretained faults:\n- 80E01801 device-3 rank-3\n",
+   "/data/evidence/fault.mindcluster.aic8009.004/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-b)\nFaultDuration:\n- EventId: [\"80e01801\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.004/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009 + 80E01801 device fault configmap (exactly 5s apart)"
+   },
+   {
+    "id": "ev.rank3.dp_report",
+    "path": "/data/evidence/fault.mindcluster.aic8009.004/dl_log/devicePlugin/devicePlugin-1763660600.log",
+    "kind": "log_record",
+    "description": "device-plugin after-window standalone report (source-typo render)"
+   },
+   {
+    "id": "ev.rank3.filter_log",
+    "path": "/data/evidence/fault.mindcluster.aic8009.004/dl_log/clusterd/clusterd-1763694909.log",
+    "kind": "log_record",
+    "description": "clusterd accompany filter verdict on the same event"
+   },
+   {
+    "id": "ev.rank3.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.004/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: UCE retained, AIC removed"
+   },
+   {
+    "id": "ev.rank3.config_q",
+    "path": "/data/evidence/fault.mindcluster.aic8009.004/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "queuing-active config"
+   },
+   {
+    "id": "ev.absence.dp_delete",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device-plugin accompany delete log (strict < fails at exactly 5000ms)"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot filter uce accompany like fault (clusterd filtered it)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.004",
+    "stdout": "rank-3 fault 80C98009, boundary split verdict\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_boundary_split_verdict",
+   "aic_uce_outside_window",
+   "aic_standalone_bus_error"
+  ],
+  "distinguishing_observables": [
+   "|dt| exactly 5000ms vs strict/inclusive boundaries",
+   "device-plugin report log vs clusterd filter log on one event",
+   "FaultDuration queuing config"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_standalone_bus_error"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.dp_report"
+   ],
+   "causal_summary": "device-plugin reported the AIC fault standalone so it was retained",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ },
+ {
+  "scenario_id": "fault.mindcluster.aic8009.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports AIC bus error 80C98009 with no UCE in the fault configmap, yet the fault is filtered as an accompany",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.business_plane",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 77,
+      "function": "isBusinessUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "business_uce_time",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 78,
+      "function": "isBusinessUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_filtered",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.business_plane"
+   ],
+   "removed_artifacts": [
+    "business-plane-verdict-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "80C98009 AIC alone in the control-plane CM, no UCE code"
+    },
+    {
+     "id": "ev.rank0.recover_report",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "taskd recover report RecoverTime 3s after the AIC fault"
+    },
+    {
+     "id": "ev.rank0.filter_log",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "filter uce accompany fault despite no UCE in the CM"
+    },
+    {
+     "id": "ev.rank0.processed",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "processed CM empty: AIC removed via the business-plane uce time"
+    },
+    {
+     "id": "ev.rank0.config_p",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "no FaultDuration entry: device-plugin queuing disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-uce-code",
+    "no-cannot-filter"
+   ],
+   "removed_content": {
+    "business-plane-verdict-record": "node-a device-0 business-plane accompany verdict:\nrank-0 AIC 80C98009 at 13:08:00; no UCE code in the control-plane CM;\nisBusinessUceFault reads GetInfoWithoutJobId (no TTL): RecoverTime 13:08:03;\n|13:08:03 - 13:08:00| = 3000ms <= 5000 -> filter Warnf\n(uce_accompany_fault_processor.go:77)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_business_plane_accompany"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "node-a device-0 reports AIC bus error 80C98009 with no UCE code in the control-plane CM; the taskd recover report RecoverTime 13:08:03 is within 5s, isBusinessUceFault supplies it as the uce time (GetInfoWithoutJobId, no TTL) and clusterd filters the AIC fault as a business-plane accompany",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.005/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\ntimestamp: \"2026-03-18 13:08:04.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-0\n  rank: rank-0\n  faultTime: \"2026-03-18 13:08:00.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.005/configs/recover-report-status.txt": "# recover report status (node-a, device-0)\n# reference clock: UTC+08:00\nRecoverTime: 2026-03-18 13:08:03\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete, raw 9223372036854775807)\n# GetInfoWithoutJobId reads the raw report with no TTL check (Job_report_collector.go:78)\n",
+   "/data/evidence/fault.mindcluster.aic8009.005/dl_log/clusterd/clusterd-1763675529.log": "[WARNING] clusterd uce_accompany_fault_processor.go:128 2026-03-18 13:08:04.000 filter uce accompany fault {CardUnhealthy device-0 RestartRequest RestartRequest RestartRequest 80C98009 map[80C98009:{1773810480000 RestartRequest}] false} on node node-a, fault time: 2026-03-18 13:08:00\n",
+   "/data/evidence/fault.mindcluster.aic8009.005/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:08:04.000\"\nretained faults: none\n",
+   "/data/evidence/fault.mindcluster.aic8009.005/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration: []\n# no HBM double-bit entry -> association queuing disabled (fault_code.go:1015)\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.005/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009-only device fault configmap"
+   },
+   {
+    "id": "ev.rank0.recover_report",
+    "path": "/data/evidence/fault.mindcluster.aic8009.005/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover report within 5s of the AIC fault"
+   },
+   {
+    "id": "ev.rank0.filter_log",
+    "path": "/data/evidence/fault.mindcluster.aic8009.005/dl_log/clusterd/clusterd-1763675529.log",
+    "kind": "log_record",
+    "description": "accompany filter verdict (business-plane uce time)"
+   },
+   {
+    "id": "ev.rank0.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.005/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: AIC removed"
+   },
+   {
+    "id": "ev.rank0.config_p",
+    "path": "/data/evidence/fault.mindcluster.aic8009.005/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "pass-through config (no queuing)"
+   },
+   {
+    "id": "ev.absence.uce",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 80E01801 UCE code in the control-plane configmap"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot filter uce accompany like fault"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.005",
+    "stdout": "rank-0 fault 80C98009, business-plane accompany\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_business_plane_accompany",
+   "aic_standalone_bus_error",
+   "aic_accompany_hbm_uce"
+  ],
+  "distinguishing_observables": [
+   "UCE code absence in the control-plane CM",
+   "recover report RecoverTime vs the AIC fault time",
+   "filter verdict log"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_standalone_bus_error"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "no UCE was observed so the AIC fault was retained standalone",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ },
+ {
+  "scenario_id": "fault.mindcluster.aic8009.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80C98009"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports AIC bus error 80C98009 and the fault vanishes from the processed list with no verdict log; the diagnosis window has not elapsed",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.pending",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 171,
+      "function": "isCurrentExceedDiagnosisTimeout",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "pending_window",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/uceaccompany/uce_accompany_fault_processor.go",
+      "line": 171,
+      "function": "isCurrentExceedDiagnosisTimeout",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "aic_requeued",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 446,
+      "function": "IsUceAccompanyFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "80C98009",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.pending"
+   ],
+   "removed_artifacts": [
+    "pending-window-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "80C98009 AIC at 13:10:00, snapshot 2s later (inside the 5s window)"
+    },
+    {
+     "id": "ev.rank1.processed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "processed CM empty: AIC removed and re-queued pending diagnosis"
+    },
+    {
+     "id": "ev.rank1.never_recovered",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "recover never reported (no business-plane uce time yet)"
+    },
+    {
+     "id": "ev.rank1.config_p",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "no FaultDuration entry: device-plugin queuing disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-filter-log",
+    "no-cannot-filter"
+   ],
+   "removed_content": {
+    "pending-window-record": "node-a device-1 pending diagnosis window:\nrank-1 AIC 80C98009 at 13:10:00, currentTime 13:10:02 (2s < 5s);\nisCurrentExceedDiagnosisTimeout false -> DelFaultAndFix + re-queue;\nthe pending branch logs at Debugf only: at INFO capture NEITHER the\nfilter nor the cannot-filter Warnf appears; the final verdict is not\nyet decidable (uce_accompany_fault_processor.go:171)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "aic_pending_diagnosis_window"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a device-1 reports AIC bus error 80C98009 at 13:10:00 and the 13:10:02 snapshot is inside the 5s diagnosis window; the pending branch removes and re-queues the fault with only a Debugf, so neither verdict log exists and the accompany/standalone outcome is not yet decidable",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.aic8009.006/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\ntimestamp: \"2026-03-18 13:10:02.000\"\nfaults:\n- faultCode: \"80C98009\"\n  device: device-1\n  rank: rank-1\n  faultTime: \"2026-03-18 13:10:00.000\"\n",
+   "/data/evidence/fault.mindcluster.aic8009.006/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after uce-accompany processing)\ntimestamp: \"2026-03-18 13:10:02.000\"\nretained faults: none\n",
+   "/data/evidence/fault.mindcluster.aic8009.006/configs/recover-report-status.txt": "# recover report status (node-a, device-1)\n# reference clock: UTC+08:00\nRecoverTime: 292278994-08-17 15:12:55 (JobNotRecover, raw 9223372036854775807)\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete, raw 9223372036854775807)\n# GetInfoWithoutJobId reads the raw report with no TTL check (Job_report_collector.go:78)\n",
+   "/data/evidence/fault.mindcluster.aic8009.006/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration: []\n# no HBM double-bit entry -> association queuing disabled (fault_code.go:1015)\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.aic8009.006/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80C98009-only device fault configmap (fresh, 2s old)"
+   },
+   {
+    "id": "ev.rank1.processed",
+    "path": "/data/evidence/fault.mindcluster.aic8009.006/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: AIC removed pending diagnosis"
+   },
+   {
+    "id": "ev.rank1.never_recovered",
+    "path": "/data/evidence/fault.mindcluster.aic8009.006/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "recover never reported (JobNotRecover sentinel)"
+   },
+   {
+    "id": "ev.rank1.config_p",
+    "path": "/data/evidence/fault.mindcluster.aic8009.006/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "pass-through config (no queuing)"
+   },
+   {
+    "id": "ev.absence.filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no filter uce accompany fault Warnf within the window"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot filter uce accompany like fault Warnf within the window"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.aic8009.006",
+    "stdout": "rank-1 fault 80C98009, pending diagnosis window\n"
+   }
+  ],
+  "competing_causes": [
+   "aic_business_plane_accompany",
+   "aic_standalone_bus_error",
+   "aic_accompany_hbm_uce"
+  ],
+  "distinguishing_observables": [
+   "snapshot age vs the 5s diagnosis window",
+   "absence of both verdict logs",
+   "UCE / recover-report presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "aic_standalone_bus_error"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "no UCE was observed so the AIC fault is a standalone bus error",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": true,
+  "requested_observations": [
+   "UCE 80E01801 occurrence within +/-5s of the AIC fault on node-a/device-1",
+   "next-cycle clusterd uce-accompany verdict log after the 5s window"
+  ],
+  "confidence": 0.4,
+  "base_scene_group": "fault.mindcluster.aic8009"
+ }
+]

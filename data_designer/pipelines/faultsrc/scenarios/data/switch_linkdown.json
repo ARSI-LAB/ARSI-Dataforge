@@ -1,0 +1,1097 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.swld0852.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "[0x08520003,na,L2,na]"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 has a switch link-down older than the retry TTL but below the relation timeout, and no relation trigger is present",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.switch_ttl",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 443,
+      "function": "processSwitchLinkDownFaults",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "switch_cache_evict",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 445,
+      "function": "processSwitchLinkDownFaults",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "switch_entry",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 72,
+      "function": "SwitchLinkDownFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 3000,
+     "entry_code": "[0x08520003,na,L2,na]",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.switch_ttl"
+   ],
+   "removed_artifacts": [
+    "rank-3-switch-cache-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.switch_cm",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "current switch configmap retains the link-down 210 seconds after alarm"
+    },
+    {
+     "id": "ev.rank3.retry_cache",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "previous-cycle cache entry is deleted once age reaches the 180 second TTL"
+    },
+    {
+     "id": "ev.rank3.relation",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "no relation trigger exists and the 300 second timeout has not fired"
+    },
+    {
+     "id": "ev.rank3.device_cm",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "the device CM has no relation trigger and stays Healthy"
+    }
+   ],
+   "absence_signals": [
+    "no-relation-match",
+    "no-timeout-default"
+   ],
+   "removed_content": {
+    "rank-3-switch-cache-record": "node-b rank-3 switch link-down cache transition:\nalarmAgeSeconds=210, linkdownTimeout=180 -> delete cached switch fault;\nno current relation trigger and 210 < 300 -> not yet timed out\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "switch_link_ttl_expired"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "node-b switch link-down for rank-3 is 210 seconds old; the retry cache deletes it at the 180 second TTL, but the relation processor has no trigger and the 300 second default timeout has not fired",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.swld0852.001/configs/switch-fault-cm.yaml": "# switch fault configmap snapshot (node-b)\nswitchInfo:\n  NodeStatus: Healthy\n  FaultLevel: NotHandleFault\n  FaultInfo:\n  - AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    AlarmAgeSeconds: 210\n    FaultType: faultSwitch\n",
+   "/data/evidence/fault.mindcluster.swld0852.001/configs/retry-cache.txt": "# clusterd retry cache snapshot (node-b)\ncacheScope: previous cycle cached\nlinkdownSwitchFault:\n  node-b:\n    AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    alarmAgeSeconds: 210\nlinkdownTimeout: 180\n",
+   "/data/evidence/fault.mindcluster.swld0852.001/configs/relation-result.txt": "# clusterd relation/timeout processor result\nlinkdownSwitchFault entry deleted at alarmAgeSeconds 210\nrelation result: no trigger\ntimeout result: not yet timed out (300 second interval)\n",
+   "/data/evidence/fault.mindcluster.swld0852.001/configs/device-fault-cm.yaml": "# device fault configmap snapshot (node-b)\nNodeStatus: Healthy\nCardUnHealthy: []\nDeviceFaultInfo: []\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.switch_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.001/configs/switch-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "switch link-down current CM"
+   },
+   {
+    "id": "ev.rank3.retry_cache",
+    "path": "/data/evidence/fault.mindcluster.swld0852.001/configs/retry-cache.txt",
+    "kind": "state_record",
+    "description": "cached link-down older than 180 seconds"
+   },
+   {
+    "id": "ev.rank3.relation",
+    "path": "/data/evidence/fault.mindcluster.swld0852.001/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "retry cache deletion without a relation or timeout result"
+   },
+   {
+    "id": "ev.rank3.device_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.001/configs/device-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "device CM without relation trigger"
+   },
+   {
+    "id": "ev.absence.relation",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no current device or switch relation pair"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.swld0852.001",
+    "stdout": "rank-3 switch link-down cached at 210 seconds; cache evicted\n"
+   }
+  ],
+  "competing_causes": [
+   "switch_link_timeout_default_subhealth",
+   "switch_link_relation_subhealth_8609",
+   "switch_link_relation_separate_860b"
+  ],
+  "distinguishing_observables": [
+   "cache age relative to 180 seconds",
+   "fault age relative to the 300 second timeout",
+   "absence of a current relation trigger"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "switch_link_timeout_default_subhealth"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.switch_cm"
+   ],
+   "causal_summary": "the switch fault reached the 300 second timeout and used the default strategy",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.swld0852"
+ },
+ {
+  "scenario_id": "fault.mindcluster.swld0852.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "[0x08520003,na,L2,na]"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 switch link-down disappears from the retry cache after an HCCL recovery report while the current switch CM has no relation code",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.clear_cache",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 116,
+      "function": "clearFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "retry_early_return",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 265,
+      "function": "addRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "switch_entry",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 72,
+      "function": "SwitchLinkDownFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "[0x08520003,na,L2,na]",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.clear_cache"
+   ],
+   "removed_artifacts": [
+    "rank-1-switch-cache-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.switch_cm",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "current switch CM has no link-down relation entry"
+    },
+    {
+     "id": "ev.rank1.device_cm",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "current device CM contains HCCL retry trigger 8C1F860B and no CardUnHealthy device"
+    },
+    {
+     "id": "ev.rank1.cache",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "previous-cycle cache still contains the switch link-down"
+    },
+    {
+     "id": "ev.rank1.report",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "FaultType 2 recovery report causes clearFault"
+    },
+    {
+     "id": "ev.rank1.result",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "addRetryFault early-returns and no relation match is executed"
+    }
+   ],
+   "absence_signals": [
+    "no-add-retry-fault",
+    "no-relation-match"
+   ],
+   "removed_content": {
+    "rank-1-switch-cache-ledger": "node-a rank-1 previous-cycle switch cache:\ncached link-down exists, then FaultType=2 report invokes clearFault;\naddRetryFault sees an empty onceRetryDeviceInfo map and early-returns\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "switch_link_clear_on_hccl_report"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a has a current 8C1F860B device trigger and a FaultType=2 recovery report; clearFault removes the previous-cycle switch cache, addRetryFault early-returns, and the current switch CM has no relation entry",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.swld0852.002/configs/switch-fault-cm.yaml": "# switch fault configmap snapshot (node-a)\nswitchInfo:\n  NodeStatus: Healthy\n  FaultLevel: NotHandleFault\n  FaultInfo: []\n",
+   "/data/evidence/fault.mindcluster.swld0852.002/configs/device-fault-cm.yaml": "# device fault configmap snapshot (node-a)\nNodeStatus: Healthy\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 8C1F860B\n    FaultTime: 2026-03-18 13:59:45.000\n",
+   "/data/evidence/fault.mindcluster.swld0852.002/configs/retry-cache.txt": "# clusterd retry cache snapshot (node-a)\ncacheScope: previous cycle cached\nlinkdownSwitchFault:\n  node-a:\n    AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    alarmAgeSeconds: 95\nlinkdownTimeout: 180\nFaultType=2 report: present\naddRetryFault: early-return after clearFault empties onceRetryDeviceInfo\n",
+   "/data/evidence/fault.mindcluster.swld0852.002/configs/recover-report-status.txt": "# HCCL recovery report snapshot (job-switch-002, node-a)\nFaultType: 2\nCompleteTime: 9223372036854775807\nRecoverTime: 2026-03-18 13:59:50.000\n",
+   "/data/evidence/fault.mindcluster.swld0852.002/configs/relation-result.txt": "# clusterd relation/timeout processor result\nclearFault fired for job-switch-002\naddRetryFault: early-return because onceRetryDeviceInfo is empty\nrelation match: no relation match in current cycle\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.switch_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.002/configs/switch-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current switch CM has no relation input"
+   },
+   {
+    "id": "ev.rank1.device_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.002/configs/device-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current device HCCL report trigger"
+   },
+   {
+    "id": "ev.rank1.cache",
+    "path": "/data/evidence/fault.mindcluster.swld0852.002/configs/retry-cache.txt",
+    "kind": "state_record",
+    "description": "previous-cycle cached switch link-down"
+   },
+   {
+    "id": "ev.rank1.report",
+    "path": "/data/evidence/fault.mindcluster.swld0852.002/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "HCCL recovery report status"
+   },
+   {
+    "id": "ev.rank1.result",
+    "path": "/data/evidence/fault.mindcluster.swld0852.002/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "cache clear and retry early-return result"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.swld0852.002",
+    "stdout": "rank-1 switch cache cleared by FaultType=2 report\n"
+   }
+  ],
+  "competing_causes": [
+   "switch_link_ttl_expired",
+   "switch_link_relation_separate_860b",
+   "switch_link_timeout_default_subhealth"
+  ],
+  "distinguishing_observables": [
+   "FaultType 2 recovery report",
+   "current device trigger versus current switch relation",
+   "addRetryFault early-return after cache clear"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "switch_link_relation_separate_860b"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.device_cm",
+    "ev.rank1.switch_cm"
+   ],
+   "causal_summary": "the current switch relation matched 860B and executed Separate",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.swld0852"
+ },
+ {
+  "scenario_id": "fault.mindcluster.swld0852.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "[0x08520003,na,L2,na]"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 switch link-down coexists with an HCCL 8C1F8609 trigger and is marked SubHealth",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.relation_subhealth",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 691,
+      "function": "getMatchedDevices",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "relation_match",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 479,
+      "function": "handleJobFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "switch_entry",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 72,
+      "function": "SwitchLinkDownFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "[0x08520003,na,L2,na]",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.relation_subhealth"
+   ],
+   "removed_artifacts": [
+    "rank-1-relation-subhealth-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.switch_cm",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "current switch CM contains the link-down and NodeStatus is Healthy"
+    },
+    {
+     "id": "ev.rank1.device_cm",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "current device trigger is 8C1F8609 and CardUnHealthy is empty"
+    },
+    {
+     "id": "ev.rank1.relation",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "relation processor executes SubHealth for the switch link-down"
+    },
+    {
+     "id": "ev.rank1.config",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "relationFaultCustomization maps 8C1F8609 to SubHealth"
+    }
+   ],
+   "absence_signals": [
+    "no-separate-strategy",
+    "no-timeout-default"
+   ],
+   "removed_content": {
+    "rank-1-relation-subhealth-record": "node-a rank-1 switch relation match:\ncurrent switch link-down + current device 8C1F8609;\nNodeStatus=Healthy, CardUnHealthy empty -> ExecutedStrategy SubHealth\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "switch_link_relation_subhealth_8609"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a has a current switch link-down and a current 8C1F8609 device trigger; with a Healthy switch and no CardUnHealthy device, the relation processor executes SubHealth",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.swld0852.003/configs/switch-fault-cm.yaml": "# switch fault configmap snapshot (node-a)\nswitchInfo:\n  NodeStatus: Healthy\n  FaultLevel: NotHandleFault\n  FaultInfo:\n  - AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    AlarmAgeSeconds: 45\n    FaultType: faultSwitch\n",
+   "/data/evidence/fault.mindcluster.swld0852.003/configs/device-fault-cm.yaml": "# device fault configmap snapshot (node-a)\nNodeStatus: Healthy\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 8C1F8609\n    FaultTime: 2026-03-18 13:59:45.000\n",
+   "/data/evidence/fault.mindcluster.swld0852.003/configs/relation-result.txt": "# clusterd relation/timeout processor result\nrelation match: 8C1F8609 -> [0x08520003,na,L2,na]\nExecutedStrategy: SubHealth\nDeviceStatus: SubHealth\n",
+   "/data/evidence/fault.mindcluster.swld0852.003/configs/relation-fault-customization.json": "{\"TriggerFault\":\"8C1F8609\",\"RelationFaults\":[\"[0x08520003,na,L2,na]\"],\"FaultStrategy\":\"SubHealth\"}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.switch_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.003/configs/switch-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current switch link-down"
+   },
+   {
+    "id": "ev.rank1.device_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.003/configs/device-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current 8609 relation trigger"
+   },
+   {
+    "id": "ev.rank1.relation",
+    "path": "/data/evidence/fault.mindcluster.swld0852.003/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "SubHealth relation execution"
+   },
+   {
+    "id": "ev.rank1.config",
+    "path": "/data/evidence/fault.mindcluster.swld0852.003/configs/relation-fault-customization.json",
+    "kind": "config",
+    "description": "8609 relation strategy"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.swld0852.003",
+    "stdout": "rank-1 switch link-down relation 8609 -> SubHealth\n"
+   }
+  ],
+  "competing_causes": [
+   "switch_link_relation_separate_860b",
+   "switch_link_timeout_default_subhealth",
+   "switch_link_ttl_expired"
+  ],
+  "distinguishing_observables": [
+   "current 8609 device trigger",
+   "current switch link-down relation input",
+   "switch NodeStatus and CardUnHealthy exclusion"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "switch_link_relation_separate_860b"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.device_cm"
+   ],
+   "causal_summary": "the trigger was 8C1F860B and the relation executed Separate",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.swld0852"
+ },
+ {
+  "scenario_id": "fault.mindcluster.swld0852.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "[0x08520003,na,L2,na]"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 switch link-down coexists with an HCCL 8C1F860B trigger and is separated from processing",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.relation_separate",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 695,
+      "function": "getMatchedDevices",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "processing_code_deleted",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 325,
+      "function": "clearProcessedAndTimeOutFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "switch_entry",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 72,
+      "function": "SwitchLinkDownFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "[0x08520003,na,L2,na]",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.relation_separate"
+   ],
+   "removed_artifacts": [
+    "rank-2-relation-separate-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.switch_cm",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "current switch CM contains the link-down and remains Healthy"
+    },
+    {
+     "id": "ev.rank2.device_cm",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "current device trigger is 8C1F860B and CardUnHealthy is empty"
+    },
+    {
+     "id": "ev.rank2.relation",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "relation processor executes Separate for the switch link-down"
+    },
+    {
+     "id": "ev.rank2.processing",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "Separate removes the next-cycle ProcessingFaultCode entry"
+    }
+   ],
+   "absence_signals": [
+    "no-subhealth-strategy",
+    "no-timeout-default"
+   ],
+   "removed_content": {
+    "rank-2-relation-separate-record": "node-b rank-2 switch relation match:\ncurrent switch link-down + current device 8C1F860B -> Separate;\nnext cycle deletes ProcessingFaultCode for rank-2\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "switch_link_relation_separate_860b"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-b has a current switch link-down and a current 8C1F860B device trigger; the relation processor executes Separate and the following cycle removes the processing fault code",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.swld0852.004/configs/switch-fault-cm.yaml": "# switch fault configmap snapshot (node-b)\nswitchInfo:\n  NodeStatus: Healthy\n  FaultLevel: NotHandleFault\n  FaultInfo:\n  - AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    AlarmAgeSeconds: 70\n    FaultType: faultSwitch\n",
+   "/data/evidence/fault.mindcluster.swld0852.004/configs/device-fault-cm.yaml": "# device fault configmap snapshot (node-b)\nNodeStatus: Healthy\nCardUnHealthy: []\nDeviceFaultInfo:\n  - FaultCode: 8C1F860B\n    FaultTime: 2026-03-18 13:59:45.000\n",
+   "/data/evidence/fault.mindcluster.swld0852.004/configs/relation-result.txt": "# clusterd relation/timeout processor result\nrelation match: 8C1F860B -> [0x08520003,na,L2,na]\nExecutedStrategy: Separate\nDeviceStatus: UnHealthy\n",
+   "/data/evidence/fault.mindcluster.swld0852.004/configs/processing-fault-next-cycle.txt": "next processing cycle:\nFaultUid present: false\nreason: Separate strategy deletes ProcessingFaultCode\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.switch_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.004/configs/switch-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current switch link-down"
+   },
+   {
+    "id": "ev.rank2.device_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.004/configs/device-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current 860B relation trigger"
+   },
+   {
+    "id": "ev.rank2.relation",
+    "path": "/data/evidence/fault.mindcluster.swld0852.004/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "Separate relation execution"
+   },
+   {
+    "id": "ev.rank2.processing",
+    "path": "/data/evidence/fault.mindcluster.swld0852.004/configs/processing-fault-next-cycle.txt",
+    "kind": "state_record",
+    "description": "processing code removed on next cycle"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.swld0852.004",
+    "stdout": "rank-2 switch link-down relation 860B -> Separate\n"
+   }
+  ],
+  "competing_causes": [
+   "switch_link_relation_subhealth_8609",
+   "switch_link_timeout_default_subhealth",
+   "switch_link_ttl_expired"
+  ],
+  "distinguishing_observables": [
+   "current 860B device trigger",
+   "current switch link-down relation input",
+   "next-cycle ProcessingFaultCode removal"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "switch_link_relation_subhealth_8609"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.device_cm"
+   ],
+   "causal_summary": "the trigger was 8C1F8609 and the switch link-down was marked SubHealth",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.swld0852"
+ },
+ {
+  "scenario_id": "fault.mindcluster.swld0852.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "[0x08520003,na,L2,na]"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 switch link-down has no relation trigger and reaches the 300 second timeout, defaulting to SubHealth",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.timeout_default",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 344,
+      "function": "addFaultStrategyForTimeOutCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "timeout_strategy",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/jobprocess/relationfault/relation_fault_processor.go",
+      "line": 329,
+      "function": "clearProcessedAndTimeOutFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "switch_entry",
+     "domain": "D7",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/common/constant/constants.go",
+      "line": 72,
+      "function": "SwitchLinkDownFaultCode",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "[0x08520003,na,L2,na]",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.timeout_default"
+   ],
+   "removed_artifacts": [
+    "rank-0-switch-timeout-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.switch_cm",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "current switch CM contains the link-down and remains Healthy"
+    },
+    {
+     "id": "ev.rank0.device_cm",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "device CM has no 8C1F8609 or 8C1F860B relation trigger"
+    },
+    {
+     "id": "ev.rank0.relation",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "fault age 330 seconds exceeds the 300 second timeout"
+    },
+    {
+     "id": "ev.rank0.strategy",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "timeout without a relation match defaults to SubHealth"
+    }
+   ],
+   "absence_signals": [
+    "no-relation-match",
+    "no-separate-strategy"
+   ],
+   "removed_content": {
+    "rank-0-switch-timeout-record": "node-b rank-0 switch link-down faultAgeSeconds=330:\n300 second timeout reached with no relation trigger;\ndefault switch strategy -> SubHealth\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "switch_link_timeout_default_subhealth"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-0/process"
+   ]
+  },
+  "causal_summary": "node-b switch link-down for rank-0 is 330 seconds old and has no current relation trigger; the 300 second timeout path executes the default SubHealth strategy",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.swld0852.005/configs/switch-fault-cm.yaml": "# switch fault configmap snapshot (node-b)\nswitchInfo:\n  NodeStatus: Healthy\n  FaultLevel: NotHandleFault\n  FaultInfo:\n  - AssembledFaultCode: \"[0x08520003,na,L2,na]\"\n    AlarmAgeSeconds: 330\n    FaultType: faultSwitch\n",
+   "/data/evidence/fault.mindcluster.swld0852.005/configs/device-fault-cm.yaml": "# device fault configmap snapshot (node-b)\nNodeStatus: Healthy\nCardUnHealthy: []\nDeviceFaultInfo: []\n",
+   "/data/evidence/fault.mindcluster.swld0852.005/configs/relation-result.txt": "# clusterd relation/timeout processor result\nfaultAgeSeconds: 330\ntime out: switch fault exceeded the 300 second interval\nrelation result: no trigger\nExecutedStrategy: SubHealth\n",
+   "/data/evidence/fault.mindcluster.swld0852.005/configs/fault-duration.json": "{\"FaultCode\":\"[0x08520003,na,L2,na]\",\"FaultType\":\"faultSwitch\",\"TimeOutInterval\":300}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.switch_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.005/configs/switch-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "current switch link-down"
+   },
+   {
+    "id": "ev.rank0.device_cm",
+    "path": "/data/evidence/fault.mindcluster.swld0852.005/configs/device-fault-cm.yaml",
+    "kind": "state_record",
+    "description": "device CM without relation triggers"
+   },
+   {
+    "id": "ev.rank0.relation",
+    "path": "/data/evidence/fault.mindcluster.swld0852.005/configs/relation-result.txt",
+    "kind": "state_record",
+    "description": "timeout default strategy result"
+   },
+   {
+    "id": "ev.rank0.strategy",
+    "path": "/data/evidence/fault.mindcluster.swld0852.005/configs/fault-duration.json",
+    "kind": "config",
+    "description": "switch fault timeout configuration"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.swld0852.005",
+    "stdout": "rank-0 switch link-down timeout at 330 seconds -> SubHealth\n"
+   }
+  ],
+  "competing_causes": [
+   "switch_link_ttl_expired",
+   "switch_link_relation_subhealth_8609",
+   "switch_link_relation_separate_860b"
+  ],
+  "distinguishing_observables": [
+   "fault age greater than 300 seconds",
+   "absence of both current relation triggers",
+   "timeout default strategy"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "switch_link_ttl_expired"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D7"
+   ],
+   "locations": [
+    "node-b/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.switch_cm"
+   ],
+   "causal_summary": "the cache TTL deleted the entry before the 300 second timeout",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.swld0852"
+ }
+]

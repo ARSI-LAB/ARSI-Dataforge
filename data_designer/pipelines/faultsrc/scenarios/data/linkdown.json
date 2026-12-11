@@ -1,0 +1,1425 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.ld8603.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 reports device link-down 81078603 but no retry-plane verdict ever appears and the device stays available",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.l1_skip",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 471,
+      "function": "getRetryFaultDevices",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "is_l1_check",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 457,
+      "function": "IsL1Fault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.l1_skip"
+   ],
+   "removed_artifacts": [
+    "l1-skip-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.fault_cm",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "81078603 link-down at 13:58:00 with per-code level NotHandleFault"
+    },
+    {
+     "id": "ev.rank3.config_d",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "empty FaultDuration customization: no entry, no escalation possible"
+    },
+    {
+     "id": "ev.rank3.policy",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "job RetryTolerate=true with recover-in-place: the retry plane IS active"
+    },
+    {
+     "id": "ev.rank3.processed",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "processed CM retains the link-down and device-3 stays available"
+    }
+   ],
+   "absence_signals": [
+    "no-retryprocessor-verdict",
+    "no-force-add"
+   ],
+   "removed_content": {
+    "l1-skip-record": "node-b device-3 retry-collector decision:\nrank-3 link-down 81078603 level NotHandleFault; getRetryFaultDevices\nskips non-UCE/non-HCCL L1 faults (retry_fault_processor.go:470-472,\nIsL1Fault fault_utils.go:457) -> the fault never enters the retry plane;\nno retryProcessor verdict, no addRetryFault, no force-add ever runs\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_l1_default_invisible"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "node-b device-3 reports link-down 81078603 at 13:58:00 under an empty FaultDuration customization (configmap override); the per-code level stays NotHandleFault, getRetryFaultDevices skips non-UCE/non-HCCL L1 faults (retry_fault_processor.go:470-472) so the retry plane never sees it: no verdict log exists, the fault stays in the CM and device-3 remains available",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.001/configs/fault-cm.yaml": "# device fault configmap snapshot (node-b)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\ntimestamp: \"2026-03-18 14:00:00.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-3\n  rank: rank-3\n  faultTime: \"2026-03-18 13:58:00.000\"\n  level: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.ld8603.001/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-b)\nFaultDuration: []\n# empty FaultDuration customization (configmap override): no duration\n# entry, the per-code level stays NotHandleFault\n# (build/faultCode.json NotHandleFaultCodes)\n",
+   "/data/evidence/fault.mindcluster.ld8603.001/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-001, node-b)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.001/configs/device-cm-processed.txt": "# processed device fault configmap (node-b, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:00.000\"\nretained faults:\n- 81078603 device-3 rank-3\navailable devices: device-0 device-1 device-2 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.001/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 device fault configmap (NotHandleFault)"
+   },
+   {
+    "id": "ev.rank3.config_d",
+    "path": "/data/evidence/fault.mindcluster.ld8603.001/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "empty FaultDuration customization (no entry)"
+   },
+   {
+    "id": "ev.rank3.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.001/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank3.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.001/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: link-down retained, device-3 available"
+   },
+   {
+    "id": "ev.absence.verdict",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no retryProcessor filter/cannot-filter verdict of any kind"
+   },
+   {
+    "id": "ev.absence.force_add",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault upgrade / add linkdown error / linkdownDevice log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.001",
+    "stdout": "rank-3 fault 81078603, invisible to retry plane\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_l1_default_invisible",
+   "linkdown_normal_window_filtered",
+   "linkdown_duration_escalation"
+  ],
+  "distinguishing_observables": [
+   "per-code level NotHandleFault vs RestartRequest",
+   "FaultDuration config presence",
+   "absence of every retryProcessor verdict"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "linkdown_normal_window_filtered"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.fault_cm"
+   ],
+   "causal_summary": "the escalated link-down was filtered inside the 60s in-place-restart window",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ },
+ {
+  "scenario_id": "fault.mindcluster.ld8603.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports device link-down 81078603; the fault time in the configmap is 65s after the alarm and the fault is filtered one second later",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.escalation",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+      "line": 1666,
+      "function": "GetTimeoutFaultLevelAndCodes",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "timeout_debug",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+      "line": 1515,
+      "function": "timeoutOrRecoveryAlgorithm",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_filtered",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.escalation"
+   ],
+   "removed_artifacts": [
+    "duration-escalation-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.dp_log",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "device-plugin Debugf: 65.00 seconds > 60 seconds, timeout status set true"
+    },
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "CM faultTime equals the escalation moment 14:00:00, level RestartRequest"
+    },
+    {
+     "id": "ev.rank1.config_c",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "FaultDuration entry for the link-down with FaultHandling RestartRequest"
+    },
+    {
+     "id": "ev.rank1.filter_log",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "clusterd filters the fresh escalated fault 1s later (1s < 60s window)"
+    },
+    {
+     "id": "ev.rank1.processed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "processed CM drops the link-down; device-1 back to available"
+    }
+   ],
+   "absence_signals": [
+    "no-cannot-filter",
+    "no-force-add"
+   ],
+   "removed_content": {
+    "duration-escalation-record": "node-a device-1 duration escalation:\nrank-1 link-down 81078603 alarm 13:58:55 persists 65s > FaultTimeout 60;\nTimeoutStatus=true (fault_code.go:1564) -> GetTimeoutFaultLevelAndCodes\nreturns {FaultTime: time.Now()=14:00:00.000, FaultLevel: RestartRequest}\n(fault_code.go:1662-1667); getFaultTimeAndLevelMap overlays the per-code\nentry (ascendcommon.go:556-588) while the aggregate stays NotHandleFault\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_duration_escalation"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a device-1 link-down 81078603 alarms at 13:58:55 and persists 65s past the 60s FaultTimeout; the device-plugin Debugf (fault_code.go:1515) witnesses the escalation and GetTimeoutFaultLevelAndCodes resets FaultTime to the escalation moment 14:00:00 with per-code level RestartRequest, so clusterd sees a fresh 1s-old fault and filters it inside the 60s in-place window",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.002/dl_log/devicePlugin/devicePlugin-1763629896.log": "[DEBUG] ascend-device-plugin fault_code.go:1515 2026-03-18 14:00:00.000 NPU logic id: 1, in fault timeout judgment, fault timeout duration is 65.00 seconds > 60 seconds, 81078603 fault timeout status set true\n",
+   "/data/evidence/fault.mindcluster.ld8603.002/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\n# original alarm raised 2026-03-18 13:58:55; faultTime below is the escalation moment (GetTimeoutFaultLevelAndCodes uses time.Now(), fault_code.go:1665), NOT the alarm time\ntimestamp: \"2026-03-18 14:00:01.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-1\n  rank: rank-1\n  faultTime: \"2026-03-18 14:00:00.000\"\n  level: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.002/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration:\n- EventId: [\"81078603\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n  FaultHandling: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.002/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-002, node-a)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.002/dl_log/clusterd/clusterd-1763655828.log": "[WARNING] clusterd retry_fault_processor.go:247 2026-03-18 14:00:01.000 retryProcessor filter normal device: device-1 on node node-a, currentTime: 2026-03-18 14:00:01, faultTime: 2026-03-18 14:00:00, recoverTime: 292278994-08-17 15:12:55 , faultType: 1 \n",
+   "/data/evidence/fault.mindcluster.ld8603.002/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:01.000\"\nretained faults: none\navailable devices: device-0 device-1 device-2 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.dp_log",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/dl_log/devicePlugin/devicePlugin-1763629896.log",
+    "kind": "log_record",
+    "description": "device-plugin timeout-escalation Debugf (DEBUG capture)"
+   },
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 configmap: faultTime = escalation moment"
+   },
+   {
+    "id": "ev.rank1.config_c",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "FaultDuration escalation config"
+   },
+   {
+    "id": "ev.rank1.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank1.filter_log",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/dl_log/clusterd/clusterd-1763655828.log",
+    "kind": "log_record",
+    "description": "retry-plane filter-normal verdict"
+   },
+   {
+    "id": "ev.rank1.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.002/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: link-down removed"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot-filter verdict (the window branch passed)"
+   },
+   {
+    "id": "ev.absence.force_add",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault upgrade / add linkdown error log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.002",
+    "stdout": "rank-1 fault 81078603, duration escalation then filtered\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_duration_escalation",
+   "linkdown_l1_default_invisible",
+   "linkdown_normal_window_filtered"
+  ],
+  "distinguishing_observables": [
+   "CM faultTime vs the original alarm time",
+   "device-plugin timeout Debugf presence and arithmetic",
+   "FaultDuration config presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "linkdown_l1_default_invisible"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "the link-down stayed at the default NotHandleFault level and was invisible to the retry plane",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ },
+ {
+  "scenario_id": "fault.mindcluster.ld8603.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports link-down 81078603 alongside HCCL fault 8C1F860B; the retry plane cannot filter the HCCL fault yet no re-injection ever happens and both faults remain",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.clear",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 116,
+      "function": "clearFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "add_early_return",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 265,
+      "function": "addRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.clear"
+   ],
+   "removed_artifacts": [
+    "clear-fault-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "escalated link-down 13:58:30 plus HCCL 8C1F860B 13:59:20 on device-1"
+    },
+    {
+     "id": "ev.rank1.recover_report",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "FaultType=2 recover report, RecoverTime 13:59:50 (30s after the HCCL fault)"
+    },
+    {
+     "id": "ev.rank1.retry_log",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "cannot filter retry: HCCL fault 40s old and recover 30s after it (>10s both)"
+    },
+    {
+     "id": "ev.rank1.processed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "processed CM retains BOTH faults; no force-add happened"
+    },
+    {
+     "id": "ev.rank1.config_c",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "FaultDuration entry escalates the link-down to RestartRequest"
+    }
+   ],
+   "absence_signals": [
+    "no-fault-upgrade",
+    "no-add-linkdown-error"
+   ],
+   "removed_content": {
+    "clear-fault-record": "node-a device-1 clearFault decision:\nrank-1 job has a FaultType=2 recover report (RecoverTime 13:59:50);\ninitRetryDeviceFromNodeAndReportInfo sets hasReport -> clearFault\n(retry_fault_processor.go:114-121) deletes linkdownDeviceFault /\nonceRetryDeviceInfo for EVERY node of the job; addRetryFault then\nearly-returns at :265, so no upgrade/add/linkdownDevice log follows\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_clear_on_hccl_report"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "node-a device-1 carries an escalated link-down 81078603 (13:58:30) and HCCL retry fault 8C1F860B (13:59:20); the HCCL fault cannot be filtered (40s old, recover 30s after it) but a FaultType=2 recover report exists, so clearFault (retry_fault_processor.go:114-121) wipes the linkdown/once caches for every node of the job and addRetryFault early-returns at :265: the cannot-filter-retry Warn fires yet no upgrade/add/linkdownDevice log follows and both faults stay retained",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.003/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\ntimestamp: \"2026-03-18 14:00:00.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-1\n  rank: rank-1\n  faultTime: \"2026-03-18 13:58:30.000\"\n  level: RestartRequest\n- faultCode: \"8C1F860B\"\n  device: device-1\n  rank: rank-1\n  faultTime: \"2026-03-18 13:59:20.000\"\n  level: NotHandleFault\n",
+   "/data/evidence/fault.mindcluster.ld8603.003/configs/recover-report-status.txt": "# recover report status (job-linkdown-003, node-a, device-1)\n# reference clock: UTC+08:00\nRecoverTime: 2026-03-18 13:59:50\nCompleteTime: 292278994-08-17 15:12:55 (JobNotRecoverComplete, raw 9223372036854775807)\nFaultType: 2\n",
+   "/data/evidence/fault.mindcluster.ld8603.003/dl_log/clusterd/clusterd-1763707161.log": "[WARNING] clusterd retry_fault_processor.go:233 2026-03-18 14:00:00.000 retryProcessor cannot filter retry device: device-1 on node node-a, currentTime: 2026-03-18 14:00:00, faultTime: 2026-03-18 13:59:20, recoverTime: 2026-03-18 13:59:50 , faultType: 2 \n[WARNING] clusterd retry_fault_processor.go:251 2026-03-18 14:00:00.000 retryProcessor cannot filter normal device: device-1 on node node-a, currentTime: 2026-03-18 14:00:00, faultTime: 2026-03-18 13:58:30, recoverTime: 2026-03-18 13:59:50 , faultType: 1 \n",
+   "/data/evidence/fault.mindcluster.ld8603.003/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration:\n- EventId: [\"81078603\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n  FaultHandling: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.003/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-003, node-a)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.003/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:00.000\"\nretained faults:\n- 81078603 device-1 rank-1\n- 8C1F860B device-1 rank-1\navailable devices: device-0 device-2 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 + 8C1F860B device fault configmap"
+   },
+   {
+    "id": "ev.rank1.recover_report",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/configs/recover-report-status.txt",
+    "kind": "state_record",
+    "description": "FaultType=2 recover report (CompleteTime sentinel)"
+   },
+   {
+    "id": "ev.rank1.retry_log",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/dl_log/clusterd/clusterd-1763707161.log",
+    "kind": "log_record",
+    "description": "cannot-filter-retry + cannot-filter-normal verdicts"
+   },
+   {
+    "id": "ev.rank1.config_c",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "FaultDuration escalation config"
+   },
+   {
+    "id": "ev.rank1.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank1.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.003/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: both faults retained"
+   },
+   {
+    "id": "ev.absence.upgrade",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault upgrade / add hccl error / add linkdown error log"
+   },
+   {
+    "id": "ev.absence.linkdown_map",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no processor.linkdownDevice Infof (addRetryFault early-returned)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.003",
+    "stdout": "rank-1 fault 81078603, caches cleared by hccl recover report\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_clear_on_hccl_report",
+   "hccl_grace_reinject_restart_business",
+   "linkdown_stale_normal_retained"
+  ],
+  "distinguishing_observables": [
+   "FaultType=2 recover report presence",
+   "cannot-filter-retry Warn WITHOUT any addRetryFault log",
+   "HCCL fault age and recover-vs-fault gap vs the 10s windows"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hccl_grace_reinject_restart_business"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.retry_log"
+   ],
+   "causal_summary": "the unfilterable HCCL fault was re-injected with a force-added link-down via addRetryFault",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ },
+ {
+  "scenario_id": "fault.mindcluster.ld8603.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports device link-down 81078603 and the fault disappears from the processed list 30s after the escalated fault time",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.window_filter",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 247,
+      "function": "processEachNodeRetryFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "delete_l2l3",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 321,
+      "function": "filterNormalDeviceFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_filtered",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.window_filter"
+   ],
+   "removed_artifacts": [
+    "window-filter-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "escalated link-down at 13:59:30 on rank-2 (fresh, 30s old)"
+    },
+    {
+     "id": "ev.rank2.filter_log",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "filter normal verdict: currentTime - faultTime = 30s < 60s window"
+    },
+    {
+     "id": "ev.rank2.processed",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "processed CM drops the RestartRequest link-down (IsL2L3Fault deleted)"
+    },
+    {
+     "id": "ev.rank2.config_c",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "FaultDuration entry escalates the link-down to RestartRequest"
+    }
+   ],
+   "absence_signals": [
+    "no-cannot-filter",
+    "no-rank0-fault"
+   ],
+   "removed_content": {
+    "window-filter-record": "node-a device-2 normal-window verdict:\nrank-2 escalated link-down faultTime 13:59:30, currentTime 14:00:00;\nno rank-0 fault, no HasFaultAboveL3, no valid report -> window check\nFaultTime >= currentTime-60000 passes (30s < 60s, :355);\nfilterNormalDeviceFaultInfo deletes IsL2L3Fault faults (:321)\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_normal_window_filtered"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-a device-2 has an escalated link-down 81078603 at 13:59:30 on non-rank-0 pod rank-2 with no recover report; at 14:00:00 the fault is 30s old, inside the 60s JobRestartInPlaceTimeout window, so canFilterNormalDeviceFaultInfo passes and filterNormalDeviceFaultInfo deletes the RestartRequest (IsL2L3Fault) link-down from the CM",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.004/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\ntimestamp: \"2026-03-18 14:00:00.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-2\n  rank: rank-2\n  faultTime: \"2026-03-18 13:59:30.000\"\n  level: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.004/dl_log/clusterd/clusterd-1763670272.log": "[WARNING] clusterd retry_fault_processor.go:247 2026-03-18 14:00:00.000 retryProcessor filter normal device: device-2 on node node-a, currentTime: 2026-03-18 14:00:00, faultTime: 2026-03-18 13:59:30, recoverTime: 292278994-08-17 15:12:55 , faultType: 1 \n",
+   "/data/evidence/fault.mindcluster.ld8603.004/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration:\n- EventId: [\"81078603\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n  FaultHandling: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.004/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-004, node-a)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.004/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:00.000\"\nretained faults: none\navailable devices: device-0 device-1 device-2 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.004/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 configmap (RestartRequest, fresh)"
+   },
+   {
+    "id": "ev.rank2.filter_log",
+    "path": "/data/evidence/fault.mindcluster.ld8603.004/dl_log/clusterd/clusterd-1763670272.log",
+    "kind": "log_record",
+    "description": "retry-plane filter-normal verdict"
+   },
+   {
+    "id": "ev.rank2.config_c",
+    "path": "/data/evidence/fault.mindcluster.ld8603.004/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "FaultDuration escalation config"
+   },
+   {
+    "id": "ev.rank2.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.004/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank2.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.004/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: link-down removed"
+   },
+   {
+    "id": "ev.absence.cannot_filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no cannot-filter-normal verdict"
+   },
+   {
+    "id": "ev.absence.report",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no recover report (recoverTime is the JobNotRecover sentinel)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.004",
+    "stdout": "rank-2 fault 81078603, filtered inside 60s window\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_normal_window_filtered",
+   "linkdown_rank0_blocks_filter",
+   "linkdown_stale_normal_retained"
+  ],
+  "distinguishing_observables": [
+   "fault age vs the 60s in-place window",
+   "filter vs cannot-filter verdict log",
+   "pod rank and recover-report presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "linkdown_rank0_blocks_filter"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the fault sat on pod rank 0 so HasRank0Fault blocked the normal filter",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ },
+ {
+  "scenario_id": "fault.mindcluster.ld8603.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports device link-down 81078603; although the fault is only 30s old the retry plane refuses to filter it and it stays in the processed list",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.rank0_block",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 139,
+      "function": "updateNormalFaultDetailOfJob",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "rank0_check",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 350,
+      "function": "canFilterNormalDeviceFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.rank0_block"
+   ],
+   "removed_artifacts": [
+    "rank0-block-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "escalated link-down at 13:59:30 on device-0 / rank-0 (fresh, 30s)"
+    },
+    {
+     "id": "ev.rank0.cannot_filter",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "cannot filter normal despite the fresh 30s fault age"
+    },
+    {
+     "id": "ev.rank0.processed",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "processed CM retains the link-down; device-0 not available"
+    },
+    {
+     "id": "ev.rank0.config_c",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "FaultDuration entry escalates the link-down to RestartRequest"
+    }
+   ],
+   "absence_signals": [
+    "no-filter-verdict",
+    "no-recover-report"
+   ],
+   "removed_content": {
+    "rank0-block-record": "node-a device-0 rank-0 block decision:\nrank-0 escalated link-down faultTime 13:59:30, currentTime 14:00:00 (30s);\nupdateNormalFaultDetailOfJob computes podRank=RankID/deviceNumOfPod=0\n-> HasRank0Fault=true (:139); canFilterNormalDeviceFaultInfo returns\nfalse at :350 BEFORE the window check, so the fresh fault is retained\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_rank0_blocks_filter"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "node-a device-0 has an escalated link-down 81078603 at 13:59:30, only 30s old at 14:00:00 and well inside the 60s window; but the fault sits on pod rank 0, updateNormalFaultDetailOfJob sets HasRank0Fault (:139) and canFilterNormalDeviceFaultInfo returns false at :350 before the window check, so the fresh fault is retained",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.005/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\ntimestamp: \"2026-03-18 14:00:00.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-0\n  rank: rank-0\n  faultTime: \"2026-03-18 13:59:30.000\"\n  level: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.005/dl_log/clusterd/clusterd-1763621858.log": "[WARNING] clusterd retry_fault_processor.go:251 2026-03-18 14:00:00.000 retryProcessor cannot filter normal device: device-0 on node node-a, currentTime: 2026-03-18 14:00:00, faultTime: 2026-03-18 13:59:30, recoverTime: 292278994-08-17 15:12:55 , faultType: 1 \n",
+   "/data/evidence/fault.mindcluster.ld8603.005/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration:\n- EventId: [\"81078603\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n  FaultHandling: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.005/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-005, node-a)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.005/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:00.000\"\nretained faults:\n- 81078603 device-0 rank-0\navailable devices: device-1 device-2 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.005/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 configmap (RestartRequest on rank-0)"
+   },
+   {
+    "id": "ev.rank0.cannot_filter",
+    "path": "/data/evidence/fault.mindcluster.ld8603.005/dl_log/clusterd/clusterd-1763621858.log",
+    "kind": "log_record",
+    "description": "retry-plane cannot-filter-normal verdict"
+   },
+   {
+    "id": "ev.rank0.config_c",
+    "path": "/data/evidence/fault.mindcluster.ld8603.005/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "FaultDuration escalation config"
+   },
+   {
+    "id": "ev.rank0.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.005/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank0.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.005/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: link-down retained"
+   },
+   {
+    "id": "ev.absence.filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no filter-normal verdict (rank-0 blocks before the window check)"
+   },
+   {
+    "id": "ev.absence.report",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no recover report (recoverTime is the JobNotRecover sentinel)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.005",
+    "stdout": "rank-0 fault 81078603, rank-0 blocks the filter\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_rank0_blocks_filter",
+   "linkdown_normal_window_filtered",
+   "linkdown_stale_normal_retained"
+  ],
+  "distinguishing_observables": [
+   "pod rank of the faulted device",
+   "fault age vs the 60s window (would pass)",
+   "cannot-filter verdict on a fresh fault"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "linkdown_normal_window_filtered"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the fresh escalated link-down passed the 60s window and was filtered",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ },
+ {
+  "scenario_id": "fault.mindcluster.ld8603.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "81078603"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports device link-down 81078603; 90s after the escalated fault time the retry plane still refuses to filter it and it stays in the processed list",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.stale",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 355,
+      "function": "canFilterNormalDeviceFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cannot_normal",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+      "line": 251,
+      "function": "processEachNodeRetryFaultInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "linkdown_retained",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 436,
+      "function": "IsLinkDownFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "81078603",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.stale"
+   ],
+   "removed_artifacts": [
+    "stale-window-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "escalated link-down at 13:58:30 on non-rank-0 pod rank-2 (90s old)"
+    },
+    {
+     "id": "ev.rank2.cannot_filter",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "cannot filter normal: currentTime - faultTime = 90s > 60s window"
+    },
+    {
+     "id": "ev.rank2.processed",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "processed CM retains the stale link-down"
+    },
+    {
+     "id": "ev.rank2.config_c",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "FaultDuration entry escalates the link-down to RestartRequest"
+    }
+   ],
+   "absence_signals": [
+    "no-filter-verdict",
+    "no-recover-report"
+   ],
+   "removed_content": {
+    "stale-window-record": "node-a device-2 stale-window verdict:\nrank-2 escalated link-down faultTime 13:58:30, currentTime 14:00:00;\nno rank-0 fault, no HasFaultAboveL3, no valid report, but the window\ncheck FaultTime >= currentTime-60000 fails (90s > 60s, :355);\ncannot filter normal Warn (:251) and the fault stays in the CM\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "linkdown_stale_normal_retained"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-a device-2 has an escalated link-down 81078603 at 13:58:30 on non-rank-0 pod rank-2 with no recover report; at 14:00:00 the fault is 90s old, outside the 60s JobRestartInPlaceTimeout window, so canFilterNormalDeviceFaultInfo fails at :355 and the cannot-filter-normal Warn (:251) retains the stale fault",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.ld8603.006/configs/fault-cm.yaml": "# device fault configmap snapshot (node-a)\n# level is the per-code map level clusterd splitDeviceFault uses (fault_utils.go:200)\ntimestamp: \"2026-03-18 14:00:00.000\"\nfaults:\n- faultCode: \"81078603\"\n  device: device-2\n  rank: rank-2\n  faultTime: \"2026-03-18 13:58:30.000\"\n  level: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.006/dl_log/clusterd/clusterd-1763636490.log": "[WARNING] clusterd retry_fault_processor.go:251 2026-03-18 14:00:00.000 retryProcessor cannot filter normal device: device-2 on node node-a, currentTime: 2026-03-18 14:00:00, faultTime: 2026-03-18 13:58:30, recoverTime: 292278994-08-17 15:12:55 , faultType: 1 \n",
+   "/data/evidence/fault.mindcluster.ld8603.006/configs/fault-duration-config.yaml": "# FaultDuration customization (ascend-device-plugin, node-a)\nFaultDuration:\n- EventId: [\"81078603\"]\n  FaultTimeout: 60\n  RecoverTimeout: 60\n  FaultHandling: RestartRequest\n",
+   "/data/evidence/fault.mindcluster.ld8603.006/configs/job-retry-policy.txt": "# job retry policy (job-linkdown-006, node-a)\nRetryTolerate: true\nRecoverStrategies: retry,recover-in-place\n",
+   "/data/evidence/fault.mindcluster.ld8603.006/configs/device-cm-processed.txt": "# processed device fault configmap (node-a, after retry-plane processing)\ntimestamp: \"2026-03-18 14:00:00.000\"\nretained faults:\n- 81078603 device-2 rank-2\navailable devices: device-0 device-1 device-3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.ld8603.006/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "81078603 configmap (RestartRequest, stale)"
+   },
+   {
+    "id": "ev.rank2.cannot_filter",
+    "path": "/data/evidence/fault.mindcluster.ld8603.006/dl_log/clusterd/clusterd-1763636490.log",
+    "kind": "log_record",
+    "description": "retry-plane cannot-filter-normal verdict"
+   },
+   {
+    "id": "ev.rank2.config_c",
+    "path": "/data/evidence/fault.mindcluster.ld8603.006/configs/fault-duration-config.yaml",
+    "kind": "config",
+    "description": "FaultDuration escalation config"
+   },
+   {
+    "id": "ev.rank2.policy",
+    "path": "/data/evidence/fault.mindcluster.ld8603.006/configs/job-retry-policy.txt",
+    "kind": "config",
+    "description": "job retry policy: tolerate + recover-in-place"
+   },
+   {
+    "id": "ev.rank2.processed",
+    "path": "/data/evidence/fault.mindcluster.ld8603.006/configs/device-cm-processed.txt",
+    "kind": "state_record",
+    "description": "processed CM: link-down retained"
+   },
+   {
+    "id": "ev.absence.filter",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no filter-normal verdict (the window check failed)"
+   },
+   {
+    "id": "ev.absence.report",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no recover report (recoverTime is the JobNotRecover sentinel)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.ld8603.006",
+    "stdout": "rank-2 fault 81078603, stale outside 60s window\n"
+   }
+  ],
+  "competing_causes": [
+   "linkdown_stale_normal_retained",
+   "linkdown_rank0_blocks_filter",
+   "linkdown_normal_window_filtered"
+  ],
+  "distinguishing_observables": [
+   "fault age vs the 60s in-place window",
+   "pod rank (not rank-0) and report absence",
+   "cannot-filter verdict on a stale fault"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "linkdown_rank0_blocks_filter"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the fault sat on pod rank 0 so HasRank0Fault blocked the normal filter",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.ld8603"
+ }
+]

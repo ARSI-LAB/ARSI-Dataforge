@@ -1,0 +1,563 @@
+[
+ {
+  "scenario_id": "fault.mindspeed.flow.001",
+  "family": "train-infer-integration",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindspeed.train_infer.sync"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 fails while constructing its inference sharding manager",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.weight_container_config",
+     "domain": "D1",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/workers/resharding/vllm_weight_container.py",
+      "line": 153,
+      "function": "MegatronStyleVllmWeightContainer._validate_parallel_config",
+      "ref": "",
+      "expected_text": "infer_pp_size != 1 not supported yet",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "weight_container_rejected",
+     "domain": "D1",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/workers/resharding/vllm_weight_container.py",
+      "line": 153,
+      "function": "MegatronStyleVllmWeightContainer._validate_parallel_config",
+      "ref": "",
+      "expected_text": "infer_pp_size != 1 not supported yet",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "mindspeed.train_infer.sync",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.weight_container_config"
+   ],
+   "removed_artifacts": [
+    "rank-0-invalid-infer-pp-config"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindspeed.container.error",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "_validate_parallel_config rejects infer_pp_size=2"
+    },
+    {
+     "id": "ev.mindspeed.container.config",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "the rollout container requests pipeline parallel size 2"
+    },
+    {
+     "id": "ev.mindspeed.peer.container",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "a peer with infer_pp_size=1 constructs the container"
+    }
+   ],
+   "absence_signals": [
+    "no-parallel-group-error",
+    "no-weight-loader-dispatch"
+   ],
+   "removed_content": {
+    "rank-0-invalid-infer-pp-config": "rank-0 sharding-manager construction record: ActorHybridWorker._build_sharding_manager creates MegatronShardingManager, whose MegatronStyleVllmWeightContainer rejects infer_pp_size=2 in _validate_parallel_config"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "vllm_weight_container_config_invalid"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "rank-0 builds its sharding manager with infer_pp_size=2; the MegatronStyleVllmWeightContainer constructor rejects the layout before weight synchronization begins",
+  "evidence_files": {
+   "/data/evidence/fault.mindspeed.flow.001/pymotor_vllm_log/weight-container.log": "[2026-03-24 11:00:00.000] rank-0 ActorHybridWorker._build_sharding_manager\nMegatronShardingManager.__init__\nMegatronStyleVllmWeightContainer._validate_parallel_config\nTraceback (most recent call last):\n  File \"mindspeed_rl/workers/resharding/vllm_weight_container.py\", line 153, in _validate_parallel_config\nValueError: infer_pp_size != 1 not supported yet\n",
+   "/data/evidence/fault.mindspeed.flow.001/configs/weight-container-config.json": "rank-0 rollout weight container config\ninfer_tp=8 infer_pp=2 infer_ep=1 infer_pp_size=2\nweight_sync_phase=not_started\ncontainer_constructor=MegatronStyleVllmWeightContainer\n",
+   "/data/evidence/fault.mindspeed.flow.001/pymotor_vllm_log/peer-container.log": "[2026-03-24 11:00:01.000] rank-1 ActorHybridWorker._build_sharding_manager\nMegatronStyleVllmWeightContainer._validate_parallel_config\ninfer_pp_size=1 validation=ok container_construction=ok\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindspeed.container.error",
+    "path": "/data/evidence/fault.mindspeed.flow.001/pymotor_vllm_log/weight-container.log",
+    "kind": "error_report",
+    "description": "inference pipeline-parallel validation exception"
+   },
+   {
+    "id": "ev.mindspeed.container.config",
+    "path": "/data/evidence/fault.mindspeed.flow.001/configs/weight-container-config.json",
+    "kind": "config",
+    "description": "rollout weight-container parallel configuration"
+   },
+   {
+    "id": "ev.mindspeed.peer.container",
+    "path": "/data/evidence/fault.mindspeed.flow.001/pymotor_vllm_log/peer-container.log",
+    "kind": "log_record",
+    "description": "compatible peer weight-container construction"
+   },
+   {
+    "id": "ev.mindspeed.parallel.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "tensor-parallel group construction and weight synchronization are not reached"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindspeed.flow.001",
+    "stdout": "rank-0 inference weight-container configuration rejected\n"
+   }
+  ],
+  "competing_causes": [
+   "infer_parallel_config_invalid",
+   "megatron_weight_adaptor_unsupported_arch"
+  ],
+  "distinguishing_observables": [
+   "infer pipeline-parallel size",
+   "weight-container validation phase",
+   "peer container result"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "infer_parallel_config_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.mindspeed.container.config"
+   ],
+   "causal_summary": "the tensor-parallel all-gather relation rejected the inference layout",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindspeed.flow"
+ },
+ {
+  "scenario_id": "fault.mindspeed.flow.002",
+  "family": "train-infer-integration",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindspeed.train_infer.sync"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 rollout workers fail before the inference phase starts",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.parallel_group_relation",
+     "domain": "D1",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/models/rollout/vllm_adapter/vllm_parallel_state.py",
+      "line": 172,
+      "function": "get_allgather_tp_group_ranks",
+      "ref": "",
+      "expected_text": "Can't gather train tp size",
+      "expected_guard": "if train_tensor_model_parallel_size < infer_tensor_model_parallel_size or train_tensor_model_parallel_size % infer_tensor_model_parallel_size != 0:"
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "parallel_group_rejected",
+     "domain": "D1",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/models/rollout/vllm_adapter/vllm_parallel_state.py",
+      "line": 172,
+      "function": "get_allgather_tp_group_ranks",
+      "ref": "",
+      "expected_text": "Can't gather train tp size",
+      "expected_guard": "if train_tensor_model_parallel_size < infer_tensor_model_parallel_size or train_tensor_model_parallel_size % infer_tensor_model_parallel_size != 0:"
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "mindspeed.train_infer.sync",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.parallel_group_relation"
+   ],
+   "removed_artifacts": [
+    "rank-1-nondivisible-allgather-tp-layout"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindspeed.parallel.config",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "the train DP times train TP span is not divisible by infer TP"
+    },
+    {
+     "id": "ev.mindspeed.parallel.error",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "get_allgather_tp_group_ranks raises the public ValueError"
+    },
+    {
+     "id": "ev.mindspeed.peer.parallel",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "a peer with infer TP 4 forms its groups successfully"
+    }
+   ],
+   "absence_signals": [
+    "no-actor-state-error",
+    "no-weight-loader-dispatch"
+   ],
+   "removed_content": {
+    "rank-1-nondivisible-allgather-tp-layout": "rank-1 parallel-group record: train TP 8 cannot be all-gathered to infer TP 3 because 8 is not divisible by 3"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "infer_parallel_config_invalid"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 requests infer TP 3 from train TP 8; the all-gather parallel-group branch rejects the non-divisible layout",
+  "evidence_files": {
+   "/data/evidence/fault.mindspeed.flow.002/configs/rollout-config.json": "{\"rank\":\"rank-1\",\"world_size\":16,\"train_tp\":8,\"train_pp\":1,\"train_dp\":2,\"infer_tp\":3,\"infer_pp\":1}\n",
+   "/data/evidence/fault.mindspeed.flow.002/pymotor_vllm_log/parallel-group.log": "[2026-03-24 11:10:00.000] rank-1 build rollout parallel groups\nworld_size=16 train_tp=8 train_pp=1 train_dp=2 infer_tp=3\nFile \"mindspeed_rl/models/rollout/vllm_adapter/vllm_parallel_state.py\", line 172, in get_allgather_tp_group_ranks\nValueError: Can't gather train tp size 8 to infer tp size 3\n",
+   "/data/evidence/fault.mindspeed.flow.002/pymotor_vllm_log/peer-parallel.log": "[2026-03-24 11:10:01.000] rank-0 build rollout parallel groups\nworld_size=16 train_tp=8 train_pp=1 train_dp=2 infer_tp=4\nallgather_tp_group result=ok\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindspeed.parallel.config",
+    "path": "/data/evidence/fault.mindspeed.flow.002/configs/rollout-config.json",
+    "kind": "config",
+    "description": "train and inference parallel sizes"
+   },
+   {
+    "id": "ev.mindspeed.parallel.error",
+    "path": "/data/evidence/fault.mindspeed.flow.002/pymotor_vllm_log/parallel-group.log",
+    "kind": "error_report",
+    "description": "tensor parallel all-gather relation failure"
+   },
+   {
+    "id": "ev.mindspeed.peer.parallel",
+    "path": "/data/evidence/fault.mindspeed.flow.002/pymotor_vllm_log/peer-parallel.log",
+    "kind": "state_record",
+    "description": "successful peer tensor-parallel all-gather"
+   },
+   {
+    "id": "ev.mindspeed.state.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "the actor state remains legal and weight loading is not reached"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindspeed.flow.002",
+    "stdout": "rank-1 rollout tensor-parallel group construction rejected\n"
+   }
+  ],
+  "competing_causes": [
+   "vllm_weight_container_config_invalid",
+   "megatron_weight_adaptor_unsupported_arch"
+  ],
+  "distinguishing_observables": [
+   "world size and train DP",
+   "train and inference TP sizes",
+   "parallel-group exception"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "megatron_weight_adaptor_unsupported_arch"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.mindspeed.parallel.config"
+   ],
+   "causal_summary": "the tensor-parallel all-gather relation rejected the inference layout",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindspeed.flow"
+ },
+ {
+  "scenario_id": "fault.mindspeed.flow.003",
+  "family": "train-infer-integration",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindspeed.train_infer.sync"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 cannot construct its inference sharding manager",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.weight_loader_lookup",
+     "domain": "D2",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/workers/resharding/megatron_sharding_manager.py",
+      "line": 73,
+      "function": "MegatronShardingManager.__init__",
+      "ref": "",
+      "expected_text": "weight_adaptor = get_weight_adaptor(self.inference_engine.model.__class__.__name__)",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "weight_loader_rejected",
+     "domain": "D2",
+     "component": "MindSpeed-RL",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindSpeed-RL",
+      "file": "mindspeed_rl/workers/resharding/megatron_sharding_manager.py",
+      "line": 73,
+      "function": "MegatronShardingManager.__init__",
+      "ref": "",
+      "expected_text": "weight_adaptor = get_weight_adaptor(self.inference_engine.model.__class__.__name__)",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "mindspeed.train_infer.sync",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.weight_loader_lookup"
+   ],
+   "removed_artifacts": [
+    "rank-2-missing-architecture-loader"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindspeed.adaptor.error",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "get_weight_adaptor raises during sharding-manager construction"
+    },
+    {
+     "id": "ev.mindspeed.adaptor.registry",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "WEIGHT_ADAPTOR_REGISTRY has no matching inference model class"
+    },
+    {
+     "id": "ev.mindspeed.peer.adaptor",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "a peer model class resolves during sharding-manager construction"
+    }
+   ],
+   "absence_signals": [
+    "no-parallel-group-error",
+    "no-actor-state-error"
+   ],
+   "removed_content": {
+    "rank-2-missing-architecture-loader": "rank-2 sharding-manager record: MegatronShardingManager.__init__ calls get_weight_adaptor for MixtralForCausalLM, WEIGHT_ADAPTOR_REGISTRY has no matching class, and construction raises ValueError"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "megatron_weight_adaptor_unsupported_arch"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 sharding-manager construction calls get_weight_adaptor for MixtralForCausalLM; WEIGHT_ADAPTOR_REGISTRY has no matching class and the constructor raises before a weight container is built",
+  "evidence_files": {
+   "/data/evidence/fault.mindspeed.flow.003/pymotor_vllm_log/weight-adaptor.log": "[2026-03-24 11:20:00.000] rank-2 ActorHybridWorker._build_sharding_manager\nMegatronShardingManager.__init__\nweight_adaptor = get_weight_adaptor(self.inference_engine.model.__class__.__name__)\nFile \"mindspeed_rl/workers/resharding/megatron_sharding_manager.py\", line 73, in __init__\nFile \"mindspeed_rl/workers/resharding/weight_adaptor.py\", line 717, in get_weight_adaptor\nValueError: Model architectures MixtralForCausalLM are not supported for now.\n",
+   "/data/evidence/fault.mindspeed.flow.003/configs/adaptor-registry.json": "rank-2 weight-adaptor registry view\nvllm_model.__class__.__name__=MixtralForCausalLM\nlookup=WEIGHT_ADAPTOR_REGISTRY\nlookup_result=miss\nconstruction_phase=MegatronShardingManager.__init__\ninfer_pp_size=1 infer_tp_validation=not_reached\n",
+   "/data/evidence/fault.mindspeed.flow.003/pymotor_vllm_log/peer-adaptor.log": "[2026-03-24 11:20:01.000] rank-0 ActorHybridWorker._build_sharding_manager\nmodel_class=Qwen2ForCausalLM lookup_result=hit MegatronShardingManager.construction=ok\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindspeed.adaptor.error",
+    "path": "/data/evidence/fault.mindspeed.flow.003/pymotor_vllm_log/weight-adaptor.log",
+    "kind": "error_report",
+    "description": "unsupported model architecture during sharding-manager construction"
+   },
+   {
+    "id": "ev.mindspeed.adaptor.registry",
+    "path": "/data/evidence/fault.mindspeed.flow.003/configs/adaptor-registry.json",
+    "kind": "state_record",
+    "description": "inference model class and weight-adaptor lookup"
+   },
+   {
+    "id": "ev.mindspeed.peer.adaptor",
+    "path": "/data/evidence/fault.mindspeed.flow.003/pymotor_vllm_log/peer-adaptor.log",
+    "kind": "log_record",
+    "description": "successful peer sharding-manager construction"
+   },
+   {
+    "id": "ev.mindspeed.startup.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "parallel groups form and the actor state transition remains legal"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindspeed.flow.003",
+    "stdout": "rank-2 train-to-inference sharding-manager construction failed\n"
+   }
+  ],
+  "competing_causes": [
+   "vllm_weight_container_config_invalid",
+   "infer_parallel_config_invalid"
+  ],
+  "distinguishing_observables": [
+   "inference model class",
+   "weight-adaptor registry lookup",
+   "peer sharding-manager construction result"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "infer_parallel_config_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.mindspeed.adaptor.registry"
+   ],
+   "causal_summary": "the tensor-parallel all-gather relation rejected the inference layout before sharding-manager construction",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindspeed.flow"
+ }
+]

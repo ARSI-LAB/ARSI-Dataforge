@@ -1,0 +1,1141 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.opctl.001",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "job-level",
+   "summary": "AscendJob validation fails before ranktable generation",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "validateJob",
+   "reconcile_outcome": "reconcile_stopped_after_status_update",
+   "key_decisions": [
+    "validation=failed",
+    "ranktable_generation=not_started"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.validation_gate",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 147,
+      "function": "Reconcile",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "validation_rejected",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 147,
+      "function": "Reconcile",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.validation_gate"
+   ],
+   "removed_artifacts": [
+    "rank-0-validation-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.operator.validation",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "AscendJob validation rejects a required container field"
+    },
+    {
+     "id": "ev.job.failed",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "job status changes to Failed with ValidationFailed"
+    },
+    {
+     "id": "ev.ranktable.absent",
+     "kind": "absence_signal",
+     "target": "rank-0",
+     "expected": "no ranktable ConfigMap or generator trace exists"
+    }
+   ],
+   "absence_signals": [
+    "no-generator-created",
+    "no-ranktable-configmap"
+   ],
+   "removed_content": {
+    "rank-0-validation-record": "rank-0 control-plane validation record: validateJob rejects the worker template because image is absent; reconciliation returns after updating JobStatus and never creates a generator"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ascendjob_validation_rejected"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "ascend-operator rejects the AscendJob during validateJob; status becomes Failed and ranktable generation never starts",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.001/dl_log/ascend-operator/ascend-operator-1763646842.log": "[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:148 AscendJob<default/train-job> failed validation, err: spec.replicaSpecs[worker].template.spec.containers[0].image: Required value\n",
+   "/data/evidence/fault.mindcluster.opctl.001/topology/ascendjob-status.yaml": "phase: Failed\nconditions:\n  - type: Failed\n    reason: ValidationFailed\n    message: container image is required\nranktable_generated=false\npod_created: false\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.operator.validation",
+    "path": "/data/evidence/fault.mindcluster.opctl.001/dl_log/ascend-operator/ascend-operator-1763646842.log",
+    "kind": "error_report",
+    "description": "validateJob failure"
+   },
+   {
+    "id": "ev.job.failed",
+    "path": "/data/evidence/fault.mindcluster.opctl.001/topology/ascendjob-status.yaml",
+    "kind": "state_record",
+    "description": "failed job status"
+   },
+   {
+    "id": "ev.ranktable.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no generator or ranktable artifact"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.001",
+    "stdout": "rank-0 ascend operator validation rejected\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_jobinfo_build_failed",
+   "ranktable_generator_missing"
+  ],
+  "distinguishing_observables": [
+   "validateJob error",
+   "job status condition",
+   "generator creation absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.operator.validation"
+   ],
+   "causal_summary": "jobinfo and ConfigMap were available but the framework generator was missing",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.002",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "ranktable jobinfo construction stops on rank-2",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "newJobInfo",
+   "reconcile_outcome": "ranktable_pipeline_returned",
+   "key_decisions": [
+    "jobinfo=error",
+    "genRankTable=not_called"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.jobinfo_input",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 195,
+      "function": "ranktablePipeline",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "jobinfo_failed",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 195,
+      "function": "ranktablePipeline",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.jobinfo_input"
+   ],
+   "removed_artifacts": [
+    "rank-2-jobinfo-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.operator.jobinfo",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "newJobInfo fails because rank-2 has no device assignment"
+    },
+    {
+     "id": "ev.rank2.assignment",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 device_id is null while peers have assignments"
+    },
+    {
+     "id": "ev.gen.absent",
+     "kind": "absence_signal",
+     "target": "rank-2",
+     "expected": "genRankTable is never called"
+    }
+   ],
+   "absence_signals": [
+    "no-gen-ranktable-call",
+    "no-generator-registration"
+   ],
+   "removed_content": {
+    "rank-2-jobinfo-record": "rank-2 jobinfo input record: rank-2 device_id is unassigned; newJobInfo returns an error before genRankTable can run"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_jobinfo_build_failed"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 has no device assignment, so newJobInfo fails and the operator never enters ranktable generation",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.002/dl_log/ascend-operator/ascend-operator-1763676249.log": "[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:197 failed to generate ranktable for job<train-job> in namespace<default>, err: pod rank 2 has no device assignment\n",
+   "/data/evidence/fault.mindcluster.opctl.002/topology/jobinfo.txt": "entry=ascend-operator.ranktable.control\nvalidateJob=ok\nnewJobInfo=error\nreason=pod rank 2 has no device assignment\ngenRankTable_invoked=false\n",
+   "/data/evidence/fault.mindcluster.opctl.002/topology/pod-assignments.txt": "rank-0 device_id=0\nrank-1 device_id=1\nrank-2 device_id=null\nrank-3 device_id=3\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.operator.jobinfo",
+    "path": "/data/evidence/fault.mindcluster.opctl.002/dl_log/ascend-operator/ascend-operator-1763676249.log",
+    "kind": "error_report",
+    "description": "jobinfo generation failure"
+   },
+   {
+    "id": "ev.rank2.assignment",
+    "path": "/data/evidence/fault.mindcluster.opctl.002/topology/jobinfo.txt",
+    "kind": "state_record",
+    "description": "rank-2 is the first incomplete assignment"
+   },
+   {
+    "id": "ev.assignment.matrix",
+    "path": "/data/evidence/fault.mindcluster.opctl.002/topology/pod-assignments.txt",
+    "kind": "state_record",
+    "description": "per-rank device assignment"
+   },
+   {
+    "id": "ev.gen.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "genRankTable is not called"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.002",
+    "stdout": "rank-2 jobinfo build failed\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_generator_missing",
+   "ranktable_configmap_unavailable"
+  ],
+  "distinguishing_observables": [
+   "newJobInfo result",
+   "rank-2 device assignment",
+   "genRankTable call absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.operator.jobinfo"
+   ],
+   "causal_summary": "jobinfo succeeded but no framework generator was registered",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.003",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "job-level",
+   "summary": "jobinfo is ready but the framework generator is absent",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "GetJobFramework",
+   "reconcile_outcome": "write_ranktable_generator_not_found",
+   "key_decisions": [
+    "jobinfo=ok",
+    "generator_registered=false"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.framework_registration",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 354,
+      "function": "onOwnerCreateFunc",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "generator_missing",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 354,
+      "function": "onOwnerCreateFunc",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.framework_registration"
+   ],
+   "removed_artifacts": [
+    "rank-0-generator-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.framework.missing",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "GetJobFramework fails on the AscendJob"
+    },
+    {
+     "id": "ev.generator.absent",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "rtGenerators has no entry for the job UID"
+    },
+    {
+     "id": "ev.configmap.exists",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "the ConfigMap is readable but hccl.json cannot be written"
+    }
+   ],
+   "absence_signals": [
+    "no-generator-registration",
+    "no-hccl-json"
+   ],
+   "removed_content": {
+    "rank-0-generator-record": "rank-0 framework registration record: jobinfo succeeds, but GetJobFramework returns an error and no rtGenerator is stored for the job UID"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_generator_missing"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "jobinfo succeeds, but framework detection fails; ascend-operator does not register a ranktable generator and later reports the upstream 'generaotor' error while the ConfigMap exists",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.003/dl_log/ascend-operator/ascend-operator-1763622942.log": "[2026-03-20 10:00:00.000] INFO ascend-operator ascendjob_controller.go:340 AscendJob train-job is create.\n[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:354 GetJobFramework failed: missing framework label\n[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:578 ranktable generaotor not found for job train-job\n",
+   "/data/evidence/fault.mindcluster.opctl.003/configs/generator-trace.txt": "entry=ascend-operator.ranktable.control\njobinfo_built=true\ngenerator_registered=false\nconfigmap_get=ok\nwrite_result=ranktable generaotor not found\n",
+   "/data/evidence/fault.mindcluster.opctl.003/configs/configmap-state.yaml": "name: rings-config-train-job\ndata:\n  version: \"0\"\n  hccl.json: null\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.framework.missing",
+    "path": "/data/evidence/fault.mindcluster.opctl.003/dl_log/ascend-operator/ascend-operator-1763622942.log",
+    "kind": "error_report",
+    "description": "framework detection and missing generator"
+   },
+   {
+    "id": "ev.generator.absent",
+    "path": "/data/evidence/fault.mindcluster.opctl.003/configs/generator-trace.txt",
+    "kind": "state_record",
+    "description": "jobinfo succeeded but no generator registered"
+   },
+   {
+    "id": "ev.configmap.exists",
+    "path": "/data/evidence/fault.mindcluster.opctl.003/configs/configmap-state.yaml",
+    "kind": "state_record",
+    "description": "ConfigMap exists without hccl.json"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.003",
+    "stdout": "rank-0 ranktable generator not registered\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_jobinfo_build_failed",
+   "ranktable_configmap_unavailable"
+  ],
+  "distinguishing_observables": [
+   "jobinfo success",
+   "GetJobFramework result",
+   "ConfigMap availability"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_jobinfo_build_failed"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.generator.absent"
+   ],
+   "causal_summary": "newJobInfo failed before a generator could be requested",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.004",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "job-level",
+   "summary": "the ranktable ConfigMap cannot be read",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "ConfigMap.Get",
+   "reconcile_outcome": "write_ranktable_returned",
+   "key_decisions": [
+    "generator_registered=true",
+    "configmap_found=false"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.configmap_lookup",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 572,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "configmap_lookup_failed",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 572,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.configmap_lookup"
+   ],
+   "removed_artifacts": [
+    "rank-0-configmap-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.configmap.notfound",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "the ranktable ConfigMap lookup returns NotFound"
+    },
+    {
+     "id": "ev.generator.present",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "jobinfo and generator registration both succeeded"
+    },
+    {
+     "id": "ev.hccl.absent",
+     "kind": "absence_signal",
+     "target": "rank-0",
+     "expected": "hccl.json is never written"
+    }
+   ],
+   "absence_signals": [
+    "no-configmap-read",
+    "no-hccl-json-write"
+   ],
+   "removed_content": {
+    "rank-0-configmap-record": "rank-0 ConfigMap lookup record: rings-config-train-job is absent for rank-0's job; the registered generator is never used"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_configmap_unavailable"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "jobinfo and generator registration succeed, but the operator cannot read rings-config-train-job and returns from writeRanktableToCm",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.004/dl_log/ascend-operator/ascend-operator-1763623233.log": "[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:574 failed to get ranktable configmap default/rings-config-train-job: configmaps \"rings-config-train-job\" not found\n",
+   "/data/evidence/fault.mindcluster.opctl.004/configs/configmap-state.txt": "entry=ascend-operator.ranktable.control\njobinfo_built=true\ngenerator_registered=true\nconfigmap_found=false\nhccl_json_written=false\n",
+   "/data/evidence/fault.mindcluster.opctl.004/configs/configmap-listing.yaml": "namespace: default\nconfigmaps_checked:\n  - rings-config-train-job\nresult: NotFound\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.configmap.notfound",
+    "path": "/data/evidence/fault.mindcluster.opctl.004/dl_log/ascend-operator/ascend-operator-1763623233.log",
+    "kind": "error_report",
+    "description": "ConfigMap lookup failure"
+   },
+   {
+    "id": "ev.generator.present",
+    "path": "/data/evidence/fault.mindcluster.opctl.004/configs/configmap-state.txt",
+    "kind": "state_record",
+    "description": "generator exists before the lookup"
+   },
+   {
+    "id": "ev.configmap.listing",
+    "path": "/data/evidence/fault.mindcluster.opctl.004/configs/configmap-listing.yaml",
+    "kind": "state_record",
+    "description": "namespace ConfigMap lookup result"
+   },
+   {
+    "id": "ev.hccl.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "hccl.json is not written"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.004",
+    "stdout": "rank-0 rings-config-train-job not found\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_generator_missing",
+   "ranktable_timestamp_not_advanced"
+  ],
+  "distinguishing_observables": [
+   "ConfigMap Get result",
+   "generator registration state",
+   "hccl.json write state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.generator.present"
+   ],
+   "causal_summary": "the ConfigMap was readable but no generator was registered",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.005",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "ranktable logical superpod grouping is silently collapsed",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "GetSpBlock",
+   "reconcile_outcome": "ranktable_rendered_with_zero",
+   "key_decisions": [
+    "sp-block=two",
+    "effective_sp_block=0"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.spblock_parse",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/utils/superpod.go",
+      "line": 55,
+      "function": "GetSpBlock",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "spblock_zero",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/utils/superpod.go",
+      "line": 55,
+      "function": "GetSpBlock",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.spblock_parse"
+   ],
+   "removed_artifacts": [
+    "rank-3-superpod-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.annotation.invalid",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "sp-block contains a non-numeric value"
+    },
+    {
+     "id": "ev.spblock.zero",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "strconv.Atoi failure is converted to effective sp-block 0"
+    },
+    {
+     "id": "ev.group.collapsed",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "all ranks collapse into logical superpod 0"
+    }
+   ],
+   "absence_signals": [
+    "no-explicit-annotation-rejection",
+    "no-distinct-logical-groups"
+   ],
+   "removed_content": {
+    "rank-3-superpod-record": "rank-3 superpod rendering record: annotation sp-block=two fails Atoi and becomes 0; rank-3 and every peer land in logical superpod 0"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_spblock_invalid_zero"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "the sp-block annotation is non-numeric; GetSpBlock converts the parse error to 0 and ranktable rendering collapses logical groups",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.005/configs/job-annotations.yaml": "metadata:\n  annotations:\n    sp-block: \"two\"\n  labels:\n    framework: pytorch\n",
+   "/data/evidence/fault.mindcluster.opctl.005/configs/superpod-rendering.txt": "annotation sp-block=\"two\"\nstrconv.Atoi(\"two\")=error\neffective_sp_block=0\nrank-0..rank-15 logical_superpod_id=0\nexpected_distinct_groups=2\n",
+   "/data/evidence/fault.mindcluster.opctl.005/configs/superpod-sequence.txt": "step=GetSpBlock input=two output=0\nstep=GetLogicSuperPodId spBlock=0 result=0\nstep=render_ranktable logical_group_count=1\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.annotation.invalid",
+    "path": "/data/evidence/fault.mindcluster.opctl.005/configs/job-annotations.yaml",
+    "kind": "config",
+    "description": "invalid sp-block annotation"
+   },
+   {
+    "id": "ev.spblock.zero",
+    "path": "/data/evidence/fault.mindcluster.opctl.005/configs/superpod-rendering.txt",
+    "kind": "state_record",
+    "description": "effective sp-block is zero"
+   },
+   {
+    "id": "ev.group.collapsed",
+    "path": "/data/evidence/fault.mindcluster.opctl.005/configs/superpod-sequence.txt",
+    "kind": "state_record",
+    "description": "logical group calculation sequence"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.005",
+    "stdout": "rank-3 invalid sp-block defaults to 0\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_jobinfo_build_failed",
+   "ranktable_generator_missing"
+  ],
+  "distinguishing_observables": [
+   "raw sp-block value",
+   "effective sp-block value",
+   "logical superpod identifiers"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.spblock.zero"
+   ],
+   "causal_summary": "the generator was absent, so no logical grouping was rendered",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.006",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "ranktable changes are not propagated to rank-4",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "ConfigMap version write",
+   "reconcile_outcome": "reload_deferred",
+   "key_decisions": [
+    "content_changed=true",
+    "version=0"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.version_initialization",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 590,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "version_not_advanced",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 590,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.version_initialization"
+   ],
+   "removed_artifacts": [
+    "rank-4-version-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.content.changed",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "hccl.json content changes across operator restart"
+    },
+    {
+     "id": "ev.version.zero",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "ConfigMap version remains 0 before and after restart"
+    },
+    {
+     "id": "ev.operator.write",
+     "kind": "log_record",
+     "target": "rank-4",
+     "expected": "the operator rewrites content but leaves ConfigMap version at 0"
+    }
+   ],
+   "absence_signals": [
+    "no-version-increment",
+    "no-ranktable-reload"
+   ],
+   "removed_content": {
+    "rank-4-version-record": "rank-4 ConfigMap version record: hccl.json changes from sha256 1111 to 2222 but version stays 0; rank-4 keeps the old ranktable in memory"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_timestamp_not_advanced"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-4/process"
+   ]
+  },
+  "causal_summary": "operator restart rewrites hccl.json but the initialized timestamp keeps ConfigMap version at 0; rank-4 observes no version change and defers ranktable reload",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.006/configs/configmap-snapshots.txt": "before_restart: hccl.json.sha256=1111 version=0\nafter_restart: hccl.json.sha256=2222 version=0\ncontent_changed=true version_changed=false\n",
+   "/data/evidence/fault.mindcluster.opctl.006/dl_log/ascend-operator/task-observer-1763660275.log": "rank-4 observer entry=ascend-operator.ranktable.control\nwatch rings-config-train-job version=0\nversion=0 unchanged; defer ranktable reload\nranktable_in_memory_sha256=1111\n",
+   "/data/evidence/fault.mindcluster.opctl.006/dl_log/ascend-operator/ascend-operator-1763638816.log": "[2026-03-20 10:00:00.000] INFO ascend-operator ascendjob_controller.go:583 write hccl.json for job train-job\n[2026-03-20 10:00:00.000] INFO ascend-operator ascendjob_controller.go:590 configmap version=0\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.content.changed",
+    "path": "/data/evidence/fault.mindcluster.opctl.006/configs/configmap-snapshots.txt",
+    "kind": "state_record",
+    "description": "content digest changes while version stays zero"
+   },
+   {
+    "id": "ev.version.zero",
+    "path": "/data/evidence/fault.mindcluster.opctl.006/dl_log/ascend-operator/task-observer-1763660275.log",
+    "kind": "log_record",
+    "description": "task observer defers reload"
+   },
+   {
+    "id": "ev.operator.write",
+    "path": "/data/evidence/fault.mindcluster.opctl.006/dl_log/ascend-operator/ascend-operator-1763638816.log",
+    "kind": "log_record",
+    "description": "operator rewrites hccl.json at version zero"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.006",
+    "stdout": "rank-4 ranktable content changed but version remains 0\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_configmap_unavailable",
+   "ranktable_generator_missing"
+  ],
+  "distinguishing_observables": [
+   "hccl.json content hash",
+   "ConfigMap version",
+   "task reload decision"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_configmap_unavailable"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.content.changed"
+   ],
+   "causal_summary": "the ConfigMap could not be read, so no version was observed",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl"
+ }
+]

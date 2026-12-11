@@ -1,0 +1,28 @@
+{
+  "schema_version": "dataforge-workload-job-v1",
+  "generator_version": 3,
+  "set_id": "post-compaction-prefill-v1",
+  "seed": 20261124,
+  "tokenizer_profiles": {
+    "tok-qwen2-5-v1": {
+      "tokenizer_id": "hf:Qwen/Qwen2.5-7B-Instruct@a09a354",
+      "tokenizer_file": "../tokenizer/qwen2.5/tokenizer.json",
+      "tokenizer_config": "../tokenizer/qwen2.5/tokenizer_config.json",
+      "tokenizer_sha256": "sha256:c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "chat_template_sha256": "sha256:cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f"
+    }
+  },
+  "scenarios": {
+    "post_compaction_prefill": {
+      "enabled": true
+    }
+  },
+  "environment": {
+    "delivery_mode": "simulated",
+    "time_scale": 1.0
+  },
+  "input": {
+    "harbor_repo": "/path/to/harbor-datasets",
+    "revision": "86723674f04e4209ac479d0fb75d9d9f44b4377e"
+  }
+}

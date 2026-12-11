@@ -1,0 +1,1294 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports device CQE fault 8C1F8608 and process recovery never starts",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.label_off",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/common/utils.go",
+      "line": 118,
+      "function": "GetRecoverBaseInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "init_rejected",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_service.go",
+      "line": 223,
+      "function": "getJobBaseInfo",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "cqe_no_recovery",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.label_off"
+   ],
+   "removed_artifacts": [
+    "recover-label-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "8C1F8608 device CQE fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.recover_rejected",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "clusterd rejects recovery: process recover enable does not open"
+    },
+    {
+     "id": "ev.rank0.init_off",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "taskd grpc init starts, then logs ProcessRecoverEnable is off (403)"
+    }
+   ],
+   "absence_signals": [
+    "no-recover-init-success",
+    "no-ha-switch-check"
+   ],
+   "removed_content": {
+    "recover-label-record": "job-cqe-001 process group labels (node-a):\nprocess-recover-enable: off (expected on);\nrank-0 (job-worker-0) recovery never armed\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "process_recover_label_off"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "job-cqe-001 carries process-recover-enable=off; clusterd rejects recovery init with 403 and the 8C1F8608 device CQE fault on rank-0 is never recovered",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.001/configs/fault-cm.yaml": "# fault configmap snapshot (job-cqe-001)\ntimestamp: \"2026-03-18 12:00:00.000\"\njobId: \"job-cqe-001\"\nfaultCode: \"8C1F8608\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.cqe8608.001/dl_log/clusterd/clusterd-1763701531.log": "[ERROR] clusterd fault_recover_service.go:223 2026-03-18 11:58:00.000 process recover enable does not open, jobId=job-cqe-001\n",
+   "/data/evidence/fault.mindcluster.cqe8608.001/dl_log/taskd/taskd-1763708492.log": "[INFO] taskd recover_manager.py:347 2026-03-18 11:57:50.000 init_grpc_process start to init process recover\n[INFO] taskd recover_manager.py:133 2026-03-18 11:58:00.200 ProcessRecoverEnable is off, will no longer init clusterd\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.001/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap"
+   },
+   {
+    "id": "ev.rank0.recover_rejected",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.001/dl_log/clusterd/clusterd-1763701531.log",
+    "kind": "error_report",
+    "description": "clusterd recovery-enable rejection"
+   },
+   {
+    "id": "ev.rank0.init_off",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.001/dl_log/taskd/taskd-1763708492.log",
+    "kind": "state_record",
+    "description": "taskd recover init starts then stops on the 403 rejection"
+   },
+   {
+    "id": "ev.absence.init_success",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'init process recover succeed' record"
+   },
+   {
+    "id": "ev.absence.ha_check",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no high-availability switch check log (init stopped before it)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.001",
+    "stdout": "rank-0 fault 8C1F8608, recovery not armed\n"
+   }
+  ],
+  "competing_causes": [
+   "process_recover_label_off",
+   "ha_switch_off",
+   "mindio_missing"
+  ],
+  "distinguishing_observables": [
+   "clusterd recovery-enable rejection",
+   "taskd 403 off log",
+   "grpc init start vs mindio import warning"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ha_switch_off"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the high-availability switch stayed off and destroyed the controller",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ },
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports device CQE fault 8C1F8608 after the recovery controller was destroyed",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.ha_off",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 364,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "controller_destroyed",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/constants/constants.py",
+      "line": 69,
+      "function": "HIGH_AVAILABILITY_SWITCH_CHECK_TIMEOUT",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "cqe_no_recovery",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.ha_off"
+   ],
+   "removed_artifacts": [
+    "ha-switch-config-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "8C1F8608 device CQE fault on rank-1"
+    },
+    {
+     "id": "ev.rank1.recover_armed",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "taskd recover init succeeds and starts the ha-switch check"
+    },
+    {
+     "id": "ev.rank1.ha_destroy",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "ha switch off for 605s (>600s timeout), controller destroyed"
+    }
+   ],
+   "absence_signals": [
+    "no-mindio-warning",
+    "no-recover-enable-off"
+   ],
+   "removed_content": {
+    "ha-switch-config-record": "job-cqe-002 high-availability switch config (node-a):\nhigh_availability_switch: off since 11:50:00;\nrank-1 (job-worker-1) controller destroyed after 605s\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ha_switch_off"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "recovery init succeeds on job-cqe-002 but the high-availability switch stays off for 605s (>600s); taskd destroys the controller and the 8C1F8608 fault on rank-1 is never recovered",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.002/configs/fault-cm.yaml": "# fault configmap snapshot (job-cqe-002)\ntimestamp: \"2026-03-18 12:02:00.000\"\njobId: \"job-cqe-002\"\nfaultCode: \"8C1F8608\"\nrank: rank-1\ndevice: device-1\n",
+   "/data/evidence/fault.mindcluster.cqe8608.002/dl_log/taskd/taskd-1763650048.log": "[INFO] taskd recover_manager.py:347 2026-03-18 11:50:00.000 init_grpc_process start to init process recover\n[INFO] taskd recover_manager.py:130 2026-03-18 11:50:01.000 init process recover succeed\n[INFO] taskd recover_manager.py:356 2026-03-18 11:50:02.000 init_grpc_process start check high_availability_switch\n[WARNING] taskd recover_manager.py:364 2026-03-18 12:00:07.000 high_availability_switch switch is off for 605s, destroy controller\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.002/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap"
+   },
+   {
+    "id": "ev.rank1.recover_armed",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.002/dl_log/taskd/taskd-1763650048.log",
+    "kind": "state_record",
+    "description": "taskd recover init succeeds, ha-switch check starts"
+   },
+   {
+    "id": "ev.rank1.ha_destroy",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.002/dl_log/taskd/taskd-1763650048.log",
+    "kind": "error_report",
+    "description": "ha switch off past the 600s timeout, controller destroyed"
+   },
+   {
+    "id": "ev.absence.mindio",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no mindio import warning"
+   },
+   {
+    "id": "ev.absence.enable_off",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no ProcessRecoverEnable off rejection"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.002",
+    "stdout": "rank-1 fault 8C1F8608, controller destroyed\n"
+   }
+  ],
+  "competing_causes": [
+   "process_recover_label_off",
+   "ha_switch_off",
+   "mindio_missing"
+  ],
+  "distinguishing_observables": [
+   "recover init success log",
+   "ha-switch off window vs 600s timeout",
+   "mindio import warning presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "mindio_missing"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "the mindio module was missing so grpc init never ran",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ },
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports device CQE fault 8C1F8608 and no recovery init ever runs",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.mindio_missing",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 43,
+      "function": "",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "grpc_init_skipped",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 343,
+      "function": "init_grpc_process",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "cqe_no_recovery",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.mindio_missing"
+   ],
+   "removed_artifacts": [
+    "mindio-import-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "8C1F8608 device CQE fault on rank-2"
+    },
+    {
+     "id": "ev.rank2.mindio_warning",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "mindio not found warning; process-rescheduling checkpoint-saving disabled"
+    }
+   ],
+   "absence_signals": [
+    "no-grpc-init-start",
+    "no-clusterd-init-rejection"
+   ],
+   "removed_content": {
+    "mindio-import-record": "rank-2 (job-worker-2) node-b python environment import record:\nimport mindio_ttp failed: ModuleNotFoundError;\nimport_flag=False, init_grpc_process returns before grpc init\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "mindio_missing"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "the mindio module is missing on node-b; taskd returns before grpc init, recovery is never armed and the 8C1F8608 fault on rank-2 is never recovered",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.003/configs/fault-cm.yaml": "# fault configmap snapshot (job-cqe-003)\ntimestamp: \"2026-03-18 12:04:00.000\"\njobId: \"job-cqe-003\"\nfaultCode: \"8C1F8608\"\nrank: rank-2\ndevice: device-2\n",
+   "/data/evidence/fault.mindcluster.cqe8608.003/dl_log/taskd/taskd-1763645063.log": "[WARNING] taskd recover_manager.py:43 2026-03-18 11:55:00.000 mindio not found, process-rescheduling checkpoint-saving DO NOT work!\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.003/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap"
+   },
+   {
+    "id": "ev.rank2.mindio_warning",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.003/dl_log/taskd/taskd-1763645063.log",
+    "kind": "error_report",
+    "description": "mindio import warning at module load"
+   },
+   {
+    "id": "ev.absence.grpc_init",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'init_grpc_process start to init process recover' log (early return)"
+   },
+   {
+    "id": "ev.absence.init_rejection",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no clusterd recovery-enable rejection (init never reached clusterd)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.003",
+    "stdout": "rank-2 fault 8C1F8608, recovery not armed\n"
+   }
+  ],
+  "competing_causes": [
+   "process_recover_label_off",
+   "ha_switch_off",
+   "mindio_missing"
+  ],
+  "distinguishing_observables": [
+   "mindio import warning",
+   "grpc init start log absence",
+   "clusterd rejection absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "process_recover_label_off"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the job label disabled process recovery",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ },
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports device CQE fault 8C1F8608 and recovery exits without restoring the job",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.ranktable_false",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_platform_plugin.go",
+      "line": 164,
+      "function": "WaitRankTableReady",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cqe_fault_recovery_start",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "strategy_fallback_exit",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 957,
+      "function": "chooseForRecoverFail",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.ranktable_false"
+   ],
+   "removed_artifacts": [
+    "ranktable-ready-annotation"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "8C1F8608 device CQE fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.ranktable_failed",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "immediate RankTable ready failed (no 300s timeout window)"
+    },
+    {
+     "id": "ev.rank0.strategy_exit",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "strategy falls back to exit after the ranktable failure"
+    }
+   ],
+   "absence_signals": [
+    "no-ranktable-timeout",
+    "no-fault-disappear-timeout",
+    "no-report-timeout"
+   ],
+   "removed_content": {
+    "ranktable-ready-annotation": "job-cqe-004 process group annotation (node-a):\nRankTableReady: \"false\" (platform plugin reported not ready);\nrank-0 (job-worker-0) ranktable never marked ready\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_not_ready"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the platform plugin reports RankTableReady=false for job-cqe-004; the ranktable wait fails immediately after the 8C1F8608 fault and the strategy falls back to exit",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.004/configs/fault-cm.yaml": "# fault configmap snapshot (job-cqe-004)\ntimestamp: \"2026-03-18 12:06:00.000\"\njobId: \"job-cqe-004\"\nfaultCode: \"8C1F8608\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.cqe8608.004/dl_log/clusterd/clusterd-1763709943.log": "[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:06:00.000 jobId=job-cqe-004, fault center fault info change format to grpcFormat, faults=8C1F8608\n[INFO] clusterd controller.go:924 2026-03-18 12:06:01.000 first choose strategy, jobId=job-cqe-004\n[INFO] clusterd controller.go:1025 2026-03-18 12:06:02.000 start wait plat rankTable ready, jobId=job-cqe-004, pgName=job-cqe-004\n[INFO] clusterd controller.go:1028 2026-03-18 12:06:02.100 finish wait plat rankTable ready, jobId=job-cqe-004, pgName=job-cqe-004, err=check job-cqe-004 RankTableReady, RankTable ready failed\n[INFO] clusterd controller.go:1048 2026-03-18 12:06:03.000 jobId=job-cqe-004, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.004/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap"
+   },
+   {
+    "id": "ev.rank0.ranktable_failed",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.004/dl_log/clusterd/clusterd-1763709943.log",
+    "kind": "error_report",
+    "description": "recovery starts, ranktable wait fails immediately, strategy exits"
+   },
+   {
+    "id": "ev.rank0.strategy_exit",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.004/dl_log/clusterd/clusterd-1763709943.log",
+    "kind": "state_record",
+    "description": "chosen strategy is exit"
+   },
+   {
+    "id": "ev.absence.ranktable_timeout",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 300s RankTableReady timeout (failure was immediate)"
+   },
+   {
+    "id": "ev.absence.disappear_timeout",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault-disappear timeout window"
+   },
+   {
+    "id": "ev.absence.report_timeout",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 900s strategy-report timeout"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.004",
+    "stdout": "rank-0 fault 8C1F8608, strategy exit\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_not_ready",
+   "fault_persistent",
+   "agent_report_lost"
+  ],
+  "distinguishing_observables": [
+   "immediate ranktable failure vs timeout windows",
+   "chosen strategy record",
+   "fault snapshot repetition"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "agent_report_lost"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the taskd agent lost its connection and never reported a strategy",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ },
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 keeps reporting device CQE fault 8C1F8608 and recovery gives up after retries",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.fault_persistent",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 1092,
+      "function": "waitNormalFaultRecovery",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cqe_fault_recovery_start",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "recover_in_place_rejected",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 915,
+      "function": "handleNotifyGlobalFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.fault_persistent"
+   ],
+   "removed_artifacts": [
+    "device-fault-detail"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "8C1F8608 device CQE fault on rank-1"
+    },
+    {
+     "id": "ev.rank1.fault_persists",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "five fault snapshots 3s apart: the fault never disappears"
+    },
+    {
+     "id": "ev.rank1.disappear_timeout",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "fault-disappear timeout timeUse=15 > 15 second (5 retries x 3s)"
+    },
+    {
+     "id": "ev.rank1.recover_timeout",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "recover timeout logged, strategy falls back to exit"
+    }
+   ],
+   "absence_signals": [
+    "no-fault-disappear-success"
+   ],
+   "removed_content": {
+    "device-fault-detail": "rank-1 (job-worker-1) device fault detail (node-a):\ndevice-1 CQE error 8C1F8608 persists across 5 checks (15s);\nhardware fault not self-healing, retry budget exhausted\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "fault_persistent"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "the device-1 CQE fault 8C1F8608 persists across five 3s checks; the 15s fault-disappear budget is exhausted, recover-in-place is rejected and job-cqe-005 falls back to exit",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.005/configs/fault-cm.yaml": "# fault configmap snapshots (job-cqe-005)\n- timestamp: \"2026-03-18 12:08:01.000\"\n  faultCode: \"8C1F8608\"\n  rank: rank-1\n  device: device-1\n- timestamp: \"2026-03-18 12:08:04.000\"\n  faultCode: \"8C1F8608\"\n  rank: rank-1\n  device: device-1\n- timestamp: \"2026-03-18 12:08:07.000\"\n  faultCode: \"8C1F8608\"\n  rank: rank-1\n  device: device-1\n- timestamp: \"2026-03-18 12:08:10.000\"\n  faultCode: \"8C1F8608\"\n  rank: rank-1\n  device: device-1\n- timestamp: \"2026-03-18 12:08:13.000\"\n  faultCode: \"8C1F8608\"\n  rank: rank-1\n  device: device-1\n",
+   "/data/evidence/fault.mindcluster.cqe8608.005/dl_log/clusterd/clusterd-1763671065.log": "[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:08:00.000 jobId=job-cqe-005, fault center fault info change format to grpcFormat, faults=8C1F8608\n[INFO] clusterd controller.go:924 2026-03-18 12:08:01.000 first choose strategy, jobId=job-cqe-005\n[WARNING] clusterd controller.go:1092 2026-03-18 12:08:16.000 wait fault disappear timeout, jobId:job-cqe-005 timeUse=15 > 15 second\n[WARNING] clusterd controller.go:915 2026-03-18 12:08:16.100 jobId:job-cqe-005 wait fault recover timeout, err:wait fault disappear timeout, jobId:job-cqe-005 timeUse=15 > 15 second\n[INFO] clusterd controller.go:1048 2026-03-18 12:08:17.000 jobId=job-cqe-005, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.005/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap snapshots"
+   },
+   {
+    "id": "ev.rank1.fault_persists",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.005/configs/fault-cm.yaml",
+    "kind": "state_record",
+    "description": "five snapshots at the 3s check period"
+   },
+   {
+    "id": "ev.rank1.disappear_timeout",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.005/dl_log/clusterd/clusterd-1763671065.log",
+    "kind": "error_report",
+    "description": "fault-disappear retry budget exhausted"
+   },
+   {
+    "id": "ev.rank1.recover_timeout",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.005/dl_log/clusterd/clusterd-1763671065.log",
+    "kind": "error_report",
+    "description": "recover timeout, strategy exits"
+   },
+   {
+    "id": "ev.absence.disappear_success",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault-disappear success record"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.005",
+    "stdout": "rank-1 fault 8C1F8608 persists, strategy exit\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_not_ready",
+   "fault_persistent",
+   "agent_report_lost"
+  ],
+  "distinguishing_observables": [
+   "fault snapshot repetition at the check period",
+   "fault-disappear timeout arithmetic",
+   "ranktable failure absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_not_ready"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "the ranktable was never marked ready",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ },
+ {
+  "scenario_id": "fault.mindcluster.cqe8608.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "8C1F8608"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports device CQE fault 8C1F8608 and the job is killed without any recovery strategy",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.agent_grpc_lost",
+     "domain": "D3",
+     "component": "taskd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "taskd",
+      "file": "component/taskd/taskd/python/toolkit/recover_module/recover_manager.py",
+      "line": 179,
+      "function": "_connection_check",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cqe_fault_recovery_start",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 430,
+      "function": "IsCqeFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "8C1F8608",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "report_timeout_kill",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 1316,
+      "function": "handleWaitReportRecoverStrategy",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.agent_grpc_lost"
+   ],
+   "removed_artifacts": [
+    "agent-connection-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "8C1F8608 device CQE fault on rank-2"
+    },
+    {
+     "id": "ev.rank2.agent_conn_lost",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "taskd connection_check keeps catching grpc exceptions"
+    },
+    {
+     "id": "ev.rank2.report_timeout",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "strategy-report timeout 900s after the fault notification"
+    },
+    {
+     "id": "ev.rank2.job_killed",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "reset configmap cleared and kill-master signal enqueued; no strategy chosen"
+    }
+   ],
+   "absence_signals": [
+    "no-strategy-report",
+    "no-fault-disappear-timeout"
+   ],
+   "removed_content": {
+    "agent-connection-record": "rank-2 (job-worker-2) node-b taskd agent connection record:\ngrpc connection to clusterd dropped at 12:09:58;\nrecover strategy report never sent for job-cqe-006\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "agent_report_lost"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "the taskd agent on node-b loses its grpc connection; no recover strategy is reported for the 8C1F8608 fault, clusterd hits the 900s report timeout and kills job-cqe-006",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.cqe8608.006/configs/fault-cm.yaml": "# fault configmap snapshot (job-cqe-006)\ntimestamp: \"2026-03-18 12:10:00.000\"\njobId: \"job-cqe-006\"\nfaultCode: \"8C1F8608\"\nrank: rank-2\ndevice: device-2\n",
+   "/data/evidence/fault.mindcluster.cqe8608.006/dl_log/taskd/taskd-1763659722.log": "[WARNING] taskd recover_manager.py:179 2026-03-18 12:10:05.000 connection_check catch exception:grpc channel to clusterd unavailable\n[WARNING] taskd recover_manager.py:179 2026-03-18 12:15:05.000 connection_check catch exception:grpc channel to clusterd unavailable\n[WARNING] taskd recover_manager.py:179 2026-03-18 12:20:05.000 connection_check catch exception:grpc channel to clusterd unavailable\n",
+   "/data/evidence/fault.mindcluster.cqe8608.006/dl_log/clusterd/clusterd-1763701401.log": "[INFO] clusterd fault_recover_service.go:115 2026-03-18 12:10:00.000 jobId=job-cqe-006, fault center fault info change format to grpcFormat, faults=8C1F8608\n[ERROR] clusterd controller.go:1316 2026-03-18 12:25:00.000 wait report recover strategy timeout, jobId=job-cqe-006\n[INFO] clusterd controller.go:633 2026-03-18 12:25:01.000 clear reset configmap success, job-cqe-006-reset\n[INFO] clusterd controller.go:1278 2026-03-18 12:25:02.000 kill master signal enqueue, jobId=job-cqe-006, uuid=cqe-006-kill\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.006/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "8C1F8608 fault configmap"
+   },
+   {
+    "id": "ev.rank2.agent_conn_lost",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.006/dl_log/taskd/taskd-1763659722.log",
+    "kind": "error_report",
+    "description": "worker agent connection-check exceptions"
+   },
+   {
+    "id": "ev.rank2.report_timeout",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.006/dl_log/clusterd/clusterd-1763701401.log",
+    "kind": "error_report",
+    "description": "900s strategy-report timeout"
+   },
+   {
+    "id": "ev.rank2.job_killed",
+    "path": "/data/evidence/fault.mindcluster.cqe8608.006/dl_log/clusterd/clusterd-1763701401.log",
+    "kind": "state_record",
+    "description": "fault cleared, kill-master signal enqueued"
+   },
+   {
+    "id": "ev.absence.strategy_report",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no chosen-strategy record from the worker agent"
+   },
+   {
+    "id": "ev.absence.disappear_timeout",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no fault-disappear timeout window"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.cqe8608.006",
+    "stdout": "rank-2 fault 8C1F8608, job killed after report timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_not_ready",
+   "fault_persistent",
+   "agent_report_lost"
+  ],
+  "distinguishing_observables": [
+   "worker connection_check exceptions",
+   "900s report timeout window",
+   "kill without a chosen strategy"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "fault_persistent"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the device fault persisted past the retry budget",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.cqe8608"
+ }
+]

@@ -1,0 +1,1361 @@
+[
+ {
+  "scenario_id": "fault.mindcluster.uce1801.001",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports UCE fault 80E01801 and retry is demoted to normal-fault handling",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.retry_missing",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 776,
+      "function": "takeRetryFault2NormalFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "demote_normal",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 846,
+      "function": "notifyFaultForNormalFaultCase",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_no_retry",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.retry_missing"
+   ],
+   "removed_artifacts": [
+    "retry-strategy-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "80E01801 UCE fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.retry_cached",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "clusterd caches rank-0 as a retry fault of type 0"
+    },
+    {
+     "id": "ev.rank0.demote_normal",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "retry demoted to normal-fault handling with no platform interaction"
+    },
+    {
+     "id": "ev.rank0.strategy_exit",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "strategy falls back to exit"
+    }
+   ],
+   "absence_signals": [
+    "no-flush-skip",
+    "no-retry-case",
+    "no-plat-confirm"
+   ],
+   "removed_content": {
+    "retry-strategy-record": "job-uce-001 process group annotation (node-a):\nrecover-strategy: (empty, retry not configured);\nProcessRecoverStrategy annotation absent (non-platform mode);\nrank-0 (job-worker-0) UCE fault demoted to normal handling\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "retry_strategy_missing"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "job-uce-001 has no retry strategy configured (recover-strategy empty, non-platform); the 80E01801 UCE fault on rank-0 is demoted to normal-fault handling and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.001/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-001)\ntimestamp: \"2026-03-18 12:20:00.000\"\njobId: \"job-uce-001\"\nfaultCode: \"80E01801\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.uce1801.001/dl_log/clusterd/clusterd-1763669762.log": "[INFO] clusterd controller.go:144 2026-03-18 12:20:00.000 jobId=job-uce-001, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:20:00.000 jobId=job-uce-001, after append new Fault, normalFaults=, retryFaults=rank-0:0\n[INFO] clusterd controller.go:846 2026-03-18 12:20:10.100 jobId=job-uce-001 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:924 2026-03-18 12:20:10.200 first choose strategy, jobId=job-uce-001\n[INFO] clusterd controller.go:1048 2026-03-18 12:20:11.000 jobId=job-uce-001, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.001/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 fault configmap"
+   },
+   {
+    "id": "ev.rank0.retry_cached",
+    "path": "/data/evidence/fault.mindcluster.uce1801.001/dl_log/clusterd/clusterd-1763669762.log",
+    "kind": "log_record",
+    "description": "clusterd caches the UCE retry fault"
+   },
+   {
+    "id": "ev.rank0.demote_normal",
+    "path": "/data/evidence/fault.mindcluster.uce1801.001/dl_log/clusterd/clusterd-1763669762.log",
+    "kind": "error_report",
+    "description": "retry demoted to the normal-fault case"
+   },
+   {
+    "id": "ev.rank0.strategy_exit",
+    "path": "/data/evidence/fault.mindcluster.uce1801.001/dl_log/clusterd/clusterd-1763669762.log",
+    "kind": "state_record",
+    "description": "chosen strategy is exit"
+   },
+   {
+    "id": "ev.absence.flush_skip",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'occur uce error, will not sleep' flush-skip log"
+   },
+   {
+    "id": "ev.absence.retry_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no notifyFaultForRetryFaultCase entry"
+   },
+   {
+    "id": "ev.absence.plat_confirm",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'plat confirm strategy' log (non-platform mode)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.001",
+    "stdout": "rank-0 fault 80E01801, retry demoted to normal case\n"
+   }
+  ],
+  "competing_causes": [
+   "retry_strategy_missing",
+   "plat_retry_strategy_mismatch",
+   "mixed_retry_fault_types"
+  ],
+  "distinguishing_observables": [
+   "platform interaction presence",
+   "retry-strategy configuration",
+   "retry fault type uniformity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "plat_retry_strategy_mismatch"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "the platform confirmed a non-retry strategy while mindx configured retry",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ },
+ {
+  "scenario_id": "fault.mindcluster.uce1801.002",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports UCE fault 80E01801 and retry is demoted after the platform confirms recover",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.plat_mismatch",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 300,
+      "function": "supportRetryStrategy",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "demote_normal",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 846,
+      "function": "notifyFaultForNormalFaultCase",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_no_retry",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.plat_mismatch"
+   ],
+   "removed_artifacts": [
+    "plat-recover-strategy-annotation"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "80E01801 UCE fault on rank-1"
+    },
+    {
+     "id": "ev.rank1.mindx_retry",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "mindx recover-strategy includes retry"
+    },
+    {
+     "id": "ev.rank1.plat_recover",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "plat confirms strategy=recover (not retry)"
+    },
+    {
+     "id": "ev.rank1.demote_exit",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "retry demoted to normal handling, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-flush-skip",
+    "no-uce-error-case"
+   ],
+   "removed_content": {
+    "plat-recover-strategy-annotation": "job-uce-002 process group annotation (node-a):\nProcessRecoverStrategy: recover (platform override, expected retry);\nmindx recover-strategy: retry,exit;\nrank-1 (job-worker-1) retry demoted because plat strategy != retry\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "plat_retry_strategy_mismatch"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "mindx configured retry for job-uce-002 but the platform ProcessRecoverStrategy annotation is recover; supportRetryStrategy is false, the 80E01801 UCE fault on rank-1 is demoted and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.002/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-002)\ntimestamp: \"2026-03-18 12:22:00.000\"\njobId: \"job-uce-002\"\nfaultCode: \"80E01801\"\nrank: rank-1\ndevice: device-1\n",
+   "/data/evidence/fault.mindcluster.uce1801.002/configs/mindx-recover-strategy.yaml": "recover-strategy: retry,exit\n",
+   "/data/evidence/fault.mindcluster.uce1801.002/dl_log/clusterd/clusterd-1763707959.log": "[INFO] clusterd controller.go:144 2026-03-18 12:22:00.000 jobId=job-uce-002, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:22:00.000 jobId=job-uce-002, after append new Fault, normalFaults=, retryFaults=rank-1:0\n[INFO] clusterd controller.go:846 2026-03-18 12:22:10.100 jobId=job-uce-002 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:746 2026-03-18 12:22:10.200 start wait plat result fault, jobId=job-uce-002, pgName=job-uce-002\n[INFO] clusterd controller.go:749 2026-03-18 12:22:11.000 finish wait plat result fault, jobId=job-uce-002, faults=rank-1:0, err=<nil>\n[INFO] clusterd controller.go:757 2026-03-18 12:22:11.100 plat confirm strategy=recover, jobId=job-uce-002, err=<nil>\n[INFO] clusterd controller.go:924 2026-03-18 12:22:11.200 first choose strategy, jobId=job-uce-002\n[INFO] clusterd controller.go:1048 2026-03-18 12:22:12.000 jobId=job-uce-002, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.002/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 fault configmap"
+   },
+   {
+    "id": "ev.rank1.mindx_retry",
+    "path": "/data/evidence/fault.mindcluster.uce1801.002/configs/mindx-recover-strategy.yaml",
+    "kind": "config",
+    "description": "mindx recover-strategy configuration"
+   },
+   {
+    "id": "ev.rank1.plat_recover",
+    "path": "/data/evidence/fault.mindcluster.uce1801.002/dl_log/clusterd/clusterd-1763707959.log",
+    "kind": "error_report",
+    "description": "plat confirms strategy=recover"
+   },
+   {
+    "id": "ev.rank1.demote_exit",
+    "path": "/data/evidence/fault.mindcluster.uce1801.002/dl_log/clusterd/clusterd-1763707959.log",
+    "kind": "state_record",
+    "description": "retry demoted, strategy exit"
+   },
+   {
+    "id": "ev.absence.flush_skip",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no flush-skip log"
+   },
+   {
+    "id": "ev.absence.uce_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'uce error case' log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.002",
+    "stdout": "rank-1 fault 80E01801, plat strategy recover\n"
+   }
+  ],
+  "competing_causes": [
+   "retry_strategy_missing",
+   "plat_retry_strategy_mismatch",
+   "mixed_retry_fault_types"
+  ],
+  "distinguishing_observables": [
+   "mindx recover-strategy vs plat confirm strategy",
+   "platform interaction presence",
+   "retry fault type uniformity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "retry_strategy_missing"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "mindx never configured retry so the fault was demoted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ },
+ {
+  "scenario_id": "fault.mindcluster.uce1801.003",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "multi-rank",
+   "summary": "rank-2 reports UCE fault 80E01801 while rank-3 reports HCCL fault 8C1F860B; retry is demoted to normal handling",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.mixed_types",
+     "domain": "D5",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 1526,
+      "function": "hasSameRetryFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "demote_normal",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 846,
+      "function": "notifyFaultForNormalFaultCase",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_no_retry",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.mixed_types"
+   ],
+   "removed_artifacts": [
+    "same-type-check-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "80E01801 UCE on rank-2 and 8C1F860B HCCL on rank-3"
+    },
+    {
+     "id": "ev.rank2.retry_configured",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "retry configured and plat agrees (retry)"
+    },
+    {
+     "id": "ev.rank2.mixed_cache",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "retryFaults cache mixes type 0 (rank-2) and type 2 (rank-3)"
+    },
+    {
+     "id": "ev.rank2.demote_exit",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "retry demoted to normal handling, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-flush-skip",
+    "no-retry-case",
+    "no-uce-error-case"
+   ],
+   "removed_content": {
+    "same-type-check-record": "job-uce-003 clusterd hasSameRetryFault check (node-b):\ncacheRetryFault = [rank-2 type 0 (UCE 80E01801), rank-3 type 2 (HCCL 8C1F860B)];\nfault types differ -> hasSameRetryFault=false -> retry demoted\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "mixed_retry_fault_types"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "job-uce-003 caches a UCE fault (rank-2, type 0) and an HCCL retry fault (rank-3, type 2) in the same flush window; hasSameRetryFault is false so retry is demoted to normal-fault handling and the job exits",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.003/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-003)\ntimestamp: \"2026-03-18 12:24:00.000\"\njobId: \"job-uce-003\"\nfaults:\n- faultCode: \"80E01801\"\n  rank: rank-2\n  device: device-2\n- faultCode: \"8C1F860B\"\n  rank: rank-3\n  device: device-3\n",
+   "/data/evidence/fault.mindcluster.uce1801.003/configs/recover-strategy-config.yaml": "recover-strategy: retry,exit\nProcessRecoverStrategy: retry\n",
+   "/data/evidence/fault.mindcluster.uce1801.003/dl_log/clusterd/clusterd-1763630877.log": "[INFO] clusterd controller.go:144 2026-03-18 12:24:00.000 jobId=job-uce-003, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:24:00.000 jobId=job-uce-003, after append new Fault, normalFaults=, retryFaults=rank-2:0,rank-3:2\n[INFO] clusterd controller.go:846 2026-03-18 12:24:10.100 jobId=job-uce-003 enter notifyFaultForNormalFaultCase function\n[INFO] clusterd controller.go:746 2026-03-18 12:24:10.200 start wait plat result fault, jobId=job-uce-003, pgName=job-uce-003\n[INFO] clusterd controller.go:749 2026-03-18 12:24:11.000 finish wait plat result fault, jobId=job-uce-003, faults=rank-2:0,rank-3:2, err=<nil>\n[INFO] clusterd controller.go:757 2026-03-18 12:24:11.100 plat confirm strategy=retry, jobId=job-uce-003, err=<nil>\n[INFO] clusterd controller.go:924 2026-03-18 12:24:11.200 first choose strategy, jobId=job-uce-003\n[INFO] clusterd controller.go:1048 2026-03-18 12:24:12.000 jobId=job-uce-003, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.003/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 + 8C1F860B fault configmap"
+   },
+   {
+    "id": "ev.rank2.retry_configured",
+    "path": "/data/evidence/fault.mindcluster.uce1801.003/configs/recover-strategy-config.yaml",
+    "kind": "config",
+    "description": "retry configured, plat retry"
+   },
+   {
+    "id": "ev.rank2.mixed_cache",
+    "path": "/data/evidence/fault.mindcluster.uce1801.003/dl_log/clusterd/clusterd-1763630877.log",
+    "kind": "log_record",
+    "description": "mixed retry fault types cached"
+   },
+   {
+    "id": "ev.rank2.demote_exit",
+    "path": "/data/evidence/fault.mindcluster.uce1801.003/dl_log/clusterd/clusterd-1763630877.log",
+    "kind": "state_record",
+    "description": "retry demoted, strategy exit"
+   },
+   {
+    "id": "ev.absence.flush_skip",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no flush-skip log"
+   },
+   {
+    "id": "ev.absence.retry_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no retry-case entry"
+   },
+   {
+    "id": "ev.absence.uce_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'uce error case' log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.003",
+    "stdout": "rank-2 fault 80E01801\nrank-3 fault 8C1F860B\nretry demoted\n"
+   }
+  ],
+  "competing_causes": [
+   "retry_strategy_missing",
+   "plat_retry_strategy_mismatch",
+   "mixed_retry_fault_types"
+  ],
+  "distinguishing_observables": [
+   "retry fault type uniformity in the cache",
+   "retry-strategy configuration",
+   "plat confirm strategy"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "retry_strategy_missing"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "mindx never configured retry so the fault was demoted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ },
+ {
+  "scenario_id": "fault.mindcluster.uce1801.004",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 reports UCE fault 80E01801 and retry fails waiting for the platform result fault",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.result_timeout",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_platform_plugin.go",
+      "line": 133,
+      "function": "WaitProcessResultFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "wait_result_err",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 752,
+      "function": "writeConfirmFaultAndWaitPlatResultFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_retry_failed",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.result_timeout"
+   ],
+   "removed_artifacts": [
+    "plat-result-fault-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.fault_cm",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "80E01801 UCE fault on rank-0"
+    },
+    {
+     "id": "ev.rank0.retry_survived",
+     "kind": "log_record",
+     "target": "rank-0",
+     "expected": "retry survives the flush and enters the retry case"
+    },
+    {
+     "id": "ev.rank0.result_timeout",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "ProcessResultFault timeout timeUse=303 > 300, key missing"
+    },
+    {
+     "id": "ev.rank0.plat_error",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "interacte with plat error, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-plat-confirm-strategy",
+    "no-uce-error-case"
+   ],
+   "removed_content": {
+    "plat-result-fault-record": "job-uce-004 process group annotation (node-a):\nProcessResultFault annotation never written by the platform;\npullProcessResultFault returns processResultFaultKey not exist on every 3s check;\nWaitProcessResultFault times out after 303s (> 300s budget);\nrank-0 (job-worker-0) UCE retry aborted by the platform result timeout\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "plat_result_fault_timeout"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the platform never writes the ProcessResultFault annotation for job-uce-004; WaitProcessResultFault times out after 303s (> 300s), the retry path errors and the 80E01801 UCE fault on rank-0 falls back to exit",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.004/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-004)\ntimestamp: \"2026-03-18 12:30:00.000\"\njobId: \"job-uce-004\"\nfaultCode: \"80E01801\"\nrank: rank-0\ndevice: device-0\n",
+   "/data/evidence/fault.mindcluster.uce1801.004/dl_log/clusterd/clusterd-1763660892.log": "[INFO] clusterd controller.go:144 2026-03-18 12:30:00.000 jobId=job-uce-004, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:30:00.000 jobId=job-uce-004, after append new Fault, normalFaults=, retryFaults=rank-0:0\n[INFO] clusterd controller.go:707 2026-03-18 12:30:00.100 jobId=job-uce-004 occur uce error, will not sleep for fault flushing\n[INFO] clusterd controller.go:796 2026-03-18 12:30:00.200 jobId=job-uce-004 enter notifyFaultForRetryFaultCase function\n[INFO] clusterd controller.go:746 2026-03-18 12:30:00.300 start wait plat result fault, jobId=job-uce-004, pgName=job-uce-004\n[WARNING] clusterd fault_recover_platform_plugin.go:115 2026-03-18 12:30:03.300 can not find ProcessResultFaultKey, name:job-uce-004\n[WARNING] clusterd fault_recover_platform_plugin.go:115 2026-03-18 12:32:33.300 can not find ProcessResultFaultKey, name:job-uce-004\n[WARNING] clusterd fault_recover_platform_plugin.go:115 2026-03-18 12:35:00.300 can not find ProcessResultFaultKey, name:job-uce-004\n[WARNING] clusterd fault_recover_platform_plugin.go:133 2026-03-18 12:35:03.300 check job-uce-004 ProcessResultFault timeout, timeUse=303 > 300 second\n[INFO] clusterd controller.go:749 2026-03-18 12:35:03.400 finish wait plat result fault, jobId=job-uce-004, faults=, err=processResultFaultKey not exist, name:job-uce-004\n[ERROR] clusterd controller.go:752 2026-03-18 12:35:03.500 wait process result fault err: processResultFaultKey not exist, name:job-uce-004, jobId=job-uce-004\n[ERROR] clusterd controller.go:807 2026-03-18 12:35:03.600 interacte with plat error, err=wait process result fault err: processResultFaultKey not exist, name:job-uce-004, jobId=job-uce-004\n[INFO] clusterd controller.go:924 2026-03-18 12:35:03.700 first choose strategy, jobId=job-uce-004\n[INFO] clusterd controller.go:1048 2026-03-18 12:35:04.000 jobId=job-uce-004, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.004/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 fault configmap"
+   },
+   {
+    "id": "ev.rank0.retry_survived",
+    "path": "/data/evidence/fault.mindcluster.uce1801.004/dl_log/clusterd/clusterd-1763660892.log",
+    "kind": "log_record",
+    "description": "retry survives the flush"
+   },
+   {
+    "id": "ev.rank0.result_timeout",
+    "path": "/data/evidence/fault.mindcluster.uce1801.004/dl_log/clusterd/clusterd-1763660892.log",
+    "kind": "error_report",
+    "description": "result-fault timeout after 303s"
+   },
+   {
+    "id": "ev.rank0.plat_error",
+    "path": "/data/evidence/fault.mindcluster.uce1801.004/dl_log/clusterd/clusterd-1763660892.log",
+    "kind": "state_record",
+    "description": "plat interaction error, strategy exit"
+   },
+   {
+    "id": "ev.absence.plat_confirm",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'plat confirm strategy' log (wait failed before confirm)"
+   },
+   {
+    "id": "ev.absence.uce_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'uce error case' log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.004",
+    "stdout": "rank-0 fault 80E01801, plat result timeout\n"
+   }
+  ],
+  "competing_causes": [
+   "plat_result_fault_timeout",
+   "plat_merge_normal_fault",
+   "plat_confirm_stale"
+  ],
+  "distinguishing_observables": [
+   "result-fault timeout window vs 300s budget",
+   "ProcessResultFaultKey presence",
+   "confirm-fault vs result-fault stage"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "plat_confirm_stale"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.fault_cm"
+   ],
+   "causal_summary": "a stale confirm-fault annotation blocked the wait before it started",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ },
+ {
+  "scenario_id": "fault.mindcluster.uce1801.005",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 reports UCE fault 80E01801 and retry is aborted after the platform merges a normal fault",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.merge_normal",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 812,
+      "function": "notifyFaultForRetryFaultCase",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "wait_result_finish",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 749,
+      "function": "writeConfirmFaultAndWaitPlatResultFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_retry_aborted",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.merge_normal"
+   ],
+   "removed_artifacts": [
+    "plat-merged-fault-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.fault_cm",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "80E01801 UCE fault on rank-1"
+    },
+    {
+     "id": "ev.rank1.retry_survived",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "retry survives the flush and enters the retry case"
+    },
+    {
+     "id": "ev.rank1.merged_normal",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "plat merge adds rank-5 type 1 normal fault"
+    },
+    {
+     "id": "ev.rank1.retry_aborted",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "IsRetryFault false, retry aborted, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-uce-error-case"
+   ],
+   "removed_content": {
+    "plat-merged-fault-record": "job-uce-005 platform ProcessResultFault annotation (node-a):\nplatform adds rank-5 fault type 1 (normal) to the result;\nmerged faults rank-1:0,rank-5:1 -> IsRetryFault false -> retry aborted\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "plat_merge_normal_fault"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "the platform result for job-uce-005 merges a normal fault (rank-5, type 1) with the UCE fault; IsRetryFault is false so retry is aborted and the job falls back to normal-fault handling and exit",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.005/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-005)\ntimestamp: \"2026-03-18 12:32:00.000\"\njobId: \"job-uce-005\"\nfaultCode: \"80E01801\"\nrank: rank-1\ndevice: device-1\n",
+   "/data/evidence/fault.mindcluster.uce1801.005/dl_log/clusterd/clusterd-1763709399.log": "[INFO] clusterd controller.go:144 2026-03-18 12:32:00.000 jobId=job-uce-005, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:32:00.000 jobId=job-uce-005, after append new Fault, normalFaults=, retryFaults=rank-1:0\n[INFO] clusterd controller.go:707 2026-03-18 12:32:00.100 jobId=job-uce-005 occur uce error, will not sleep for fault flushing\n[INFO] clusterd controller.go:796 2026-03-18 12:32:00.200 jobId=job-uce-005 enter notifyFaultForRetryFaultCase function\n[INFO] clusterd controller.go:746 2026-03-18 12:32:00.300 start wait plat result fault, jobId=job-uce-005, pgName=job-uce-005\n[INFO] clusterd controller.go:749 2026-03-18 12:32:01.000 finish wait plat result fault, jobId=job-uce-005, faults=rank-1:0,rank-5:1, err=<nil>\n[INFO] clusterd controller.go:757 2026-03-18 12:32:01.100 plat confirm strategy=retry, jobId=job-uce-005, err=<nil>\n[INFO] clusterd controller.go:811 2026-03-18 12:32:01.200 jobId=job-uce-005, plat merge faults=rank-1:0,rank-5:1\n[INFO] clusterd controller.go:924 2026-03-18 12:32:01.300 first choose strategy, jobId=job-uce-005\n[INFO] clusterd controller.go:1048 2026-03-18 12:32:02.000 jobId=job-uce-005, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.005/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 fault configmap"
+   },
+   {
+    "id": "ev.rank1.retry_survived",
+    "path": "/data/evidence/fault.mindcluster.uce1801.005/dl_log/clusterd/clusterd-1763709399.log",
+    "kind": "log_record",
+    "description": "retry survives the flush"
+   },
+   {
+    "id": "ev.rank1.merged_normal",
+    "path": "/data/evidence/fault.mindcluster.uce1801.005/dl_log/clusterd/clusterd-1763709399.log",
+    "kind": "error_report",
+    "description": "plat merges a normal fault into the result"
+   },
+   {
+    "id": "ev.rank1.retry_aborted",
+    "path": "/data/evidence/fault.mindcluster.uce1801.005/dl_log/clusterd/clusterd-1763709399.log",
+    "kind": "state_record",
+    "description": "retry aborted, strategy exit"
+   },
+   {
+    "id": "ev.absence.uce_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'uce error case' log (IsRetryFault false)"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.005",
+    "stdout": "rank-1 fault 80E01801, plat merged normal fault rank-5\n"
+   }
+  ],
+  "competing_causes": [
+   "plat_result_fault_timeout",
+   "plat_merge_normal_fault",
+   "plat_confirm_stale"
+  ],
+  "distinguishing_observables": [
+   "merged fault types (type 1 normal present)",
+   "uce error case presence",
+   "result-fault timeout absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "plat_result_fault_timeout"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.fault_cm"
+   ],
+   "causal_summary": "the platform result fault never arrived and the wait timed out",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ },
+ {
+  "scenario_id": "fault.mindcluster.uce1801.006",
+  "family": "fault-recovery",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "80E01801"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports UCE fault 80E01801 and retry fails on a stale platform confirm-fault annotation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.confirm_stale",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/fault_recover_platform_plugin.go",
+      "line": 71,
+      "function": "UpdateProcessConfirmFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "confirm_err",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/application/recover/controller.go",
+      "line": 743,
+      "function": "writeConfirmFaultAndWaitPlatResultFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "uce_retry_failed",
+     "domain": "D3",
+     "component": "clusterd",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "clusterd",
+      "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+      "line": 393,
+      "function": "IsUceFault",
+      "ref": "",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "80E01801",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.confirm_stale"
+   ],
+   "removed_artifacts": [
+    "stale-confirm-fault-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.fault_cm",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "80E01801 UCE fault on rank-2"
+    },
+    {
+     "id": "ev.rank2.retry_survived",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "retry survives the flush and enters the retry case"
+    },
+    {
+     "id": "ev.rank2.confirm_stale",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "plat not clear pre confirm fault blocks the update"
+    },
+    {
+     "id": "ev.rank2.plat_error",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "interacte with plat error, strategy exit"
+    }
+   ],
+   "absence_signals": [
+    "no-result-fault-wait",
+    "no-uce-error-case"
+   ],
+   "removed_content": {
+    "stale-confirm-fault-record": "job-uce-006 process group annotation (node-b):\nProcessConfirmFault annotation still holds the previous fault ranks (not cleared by plat);\nUpdateProcessConfirmFault returns plat not clear pre confirm fault;\nthe result-fault wait never starts;\nrank-2 (job-worker-2) UCE retry aborted before the platform result wait\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "plat_confirm_stale"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "the platform never cleared the previous ProcessConfirmFault annotation for job-uce-006; UpdateProcessConfirmFault fails with 'plat not clear pre confirm fault', the retry path errors before the result wait and the 80E01801 UCE fault on rank-2 falls back to exit",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.uce1801.006/configs/fault-cm.yaml": "# fault configmap snapshot (job-uce-006)\ntimestamp: \"2026-03-18 12:34:00.000\"\njobId: \"job-uce-006\"\nfaultCode: \"80E01801\"\nrank: rank-2\ndevice: device-2\n",
+   "/data/evidence/fault.mindcluster.uce1801.006/dl_log/clusterd/clusterd-1763632335.log": "[INFO] clusterd controller.go:144 2026-03-18 12:34:00.000 jobId=job-uce-006, before append new Fault, normalFaults=, retryFaults=\n[INFO] clusterd controller.go:155 2026-03-18 12:34:00.000 jobId=job-uce-006, after append new Fault, normalFaults=, retryFaults=rank-2:0\n[INFO] clusterd controller.go:707 2026-03-18 12:34:00.100 jobId=job-uce-006 occur uce error, will not sleep for fault flushing\n[INFO] clusterd controller.go:796 2026-03-18 12:34:00.200 jobId=job-uce-006 enter notifyFaultForRetryFaultCase function\n[ERROR] clusterd controller.go:743 2026-03-18 12:34:00.300 update process confirm fault err: plat not clear pre confirm fault, pgName=job-uce-006, jobId=job-uce-006\n[ERROR] clusterd controller.go:807 2026-03-18 12:34:00.400 interacte with plat error, err=update process confirm fault err: plat not clear pre confirm fault, pgName=job-uce-006, jobId=job-uce-006\n[INFO] clusterd controller.go:924 2026-03-18 12:34:00.500 first choose strategy, jobId=job-uce-006\n[INFO] clusterd controller.go:1048 2026-03-18 12:34:01.000 jobId=job-uce-006, choose strategy:exit\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.fault_cm",
+    "path": "/data/evidence/fault.mindcluster.uce1801.006/configs/fault-cm.yaml",
+    "kind": "error_report",
+    "description": "80E01801 fault configmap"
+   },
+   {
+    "id": "ev.rank2.retry_survived",
+    "path": "/data/evidence/fault.mindcluster.uce1801.006/dl_log/clusterd/clusterd-1763632335.log",
+    "kind": "log_record",
+    "description": "retry survives the flush"
+   },
+   {
+    "id": "ev.rank2.confirm_stale",
+    "path": "/data/evidence/fault.mindcluster.uce1801.006/dl_log/clusterd/clusterd-1763632335.log",
+    "kind": "error_report",
+    "description": "stale confirm-fault annotation blocks the update"
+   },
+   {
+    "id": "ev.rank2.plat_error",
+    "path": "/data/evidence/fault.mindcluster.uce1801.006/dl_log/clusterd/clusterd-1763632335.log",
+    "kind": "state_record",
+    "description": "plat interaction error, strategy exit"
+   },
+   {
+    "id": "ev.absence.result_wait",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'start wait plat result fault' log"
+   },
+   {
+    "id": "ev.absence.uce_case",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no 'uce error case' log"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.uce1801.006",
+    "stdout": "rank-2 fault 80E01801, stale confirm fault\n"
+   }
+  ],
+  "competing_causes": [
+   "plat_result_fault_timeout",
+   "plat_merge_normal_fault",
+   "plat_confirm_stale"
+  ],
+  "distinguishing_observables": [
+   "confirm-fault stage error vs result-fault timeout",
+   "result-fault wait presence",
+   "uce error case absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "plat_result_fault_timeout"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.fault_cm"
+   ],
+   "causal_summary": "the platform result fault never arrived and the wait timed out",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.uce1801"
+ }
+]
