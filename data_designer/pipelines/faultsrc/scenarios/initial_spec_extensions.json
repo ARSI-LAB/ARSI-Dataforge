@@ -1,0 +1,409 @@
+[
+  {
+    "vocab": {
+      "root_cause_types": [
+        "host_alloc_limit_misconfig"
+      ]
+    },
+    "entry_anchors": {
+      "EE1013": [
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2163,
+          "function": "ApiImpl::EventCreateWithExtendId",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 3368,
+          "function": "ApiImpl::NewContext",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 4033,
+          "function": "ApiImpl::NotifyCreate",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 715,
+          "function": "ApiImpl::CreateLaunchArgs",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2671,
+          "function": "ApiImpl::MemcpyAsync",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2795,
+          "function": "ApiImpl::GetDeviceIDs",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "vocab": {
+      "locations": [
+        "node-b/device-1/process"
+      ]
+    },
+    "entry_anchors": {
+      "80E01805": [
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/build/faultCode.json",
+          "line": 2,
+          "function": "",
+          "ref": "",
+          "expected_text": "\"NotHandleFaultCodes\":[\"80E21007\",\"80E38003\",\"80F78006\",\"80C98006\",\"80CB8006\",\"81318006\",\"80A18006\",\"80A18005\",\"80FB8000\",\"8C1F8609\",\"80CD8006\",\"80CD8003\",\"80A38006\",\"80A38003\",\"80A58006\",\"80A58003\",\"80DE1805\",\"80F18006\",\"80F18003\",\"80DF8006\",\"80E01805\",\"80E18400\",\"80E01809\",\"80E18401\",\"80E00209\",\"80F38006\",\"80F38003\",\"80E18006\",\"80D38009\",\"819B800D\",\"80DD8008\",\"80DD8007\",\"80B98006\",\"80BD8006\",\"819B8006\",\"80DE1803\",\"819D8000\",\"81998006\",\"81978006\",\"81978004\",\"815F8006\",\"815F8004\",\"81338006\",\"81338004\",\"817F8006\",\"817F8004\",\"816F8006\",\"816F8004\",\"814F8006\",\"814F8004\",\"81938006\",\"81938004\",\"81478006\",\"81478004\",\"813B8006\",\"813B8004\",\"81578006\",\"81578004\",\"81958006\",\"81958004\",\"81078603\",\"8C2FA009\",\"A4025021\",\"A60250C1\",\"A4025081\",\"A214000D\",\"A414000D\",\"A4028801\",\"A4025101\",\"A2140007\",\"A4140007\",\"A2140008\",\"A4140008\",\"A40250E1\",\"A214000A\",\"A414000A\",\"A4025061\",\"A4025041\",\"A214000B\",\"A414000B\",\"A414000C\",\"A2140009\",\"A4140009\",\"A4303002\",\"80B78006\",\"80B78005\",\"80E1800F\",\"80DE0200\",\"814D8006\",\"8C1F860B\",\"8C1F8608\",\"4C1F8608\",\"819B8003\",\"80DF8401\",\"80DF8400\"]",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "clusterd",
+          "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+          "line": 458,
+          "function": "IsL1Fault",
+          "ref": "",
+          "expected_text": "return faultLevel == constant.NotHandleFault",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "clusterd",
+          "file": "component/clusterd/pkg/application/faultmanager/cmprocess/retry/retry_fault_processor.go",
+          "line": 470,
+          "function": "getRetryFaultDevices",
+          "ref": "",
+          "expected_text": "if !faultdomain.IsUceFault(fault.FaultCode) && !faultdomain.IsHcclRetryFault(fault.FaultCode) &&\n\t\t\t\tfaultdomain.IsL1Fault(fault.FaultLevel) {",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "entry_anchors": {
+      "80E18005": [
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/build/faultCustomization.json",
+          "line": 21,
+          "function": "",
+          "ref": "",
+          "expected_text": "80E18005",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+          "line": 877,
+          "function": "GetFaultTypeFromFaultFrequency",
+          "ref": "",
+          "expected_text": "FaultFrequency detected",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "clusterd",
+          "file": "component/clusterd/pkg/domain/faultdomain/fault_utils.go",
+          "line": 184,
+          "function": "splitDeviceFault",
+          "ref": "",
+          "expected_text": "ManuallySeparateNPU",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "entry_anchors": {
+      "81078605": [
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/build/faultCustomization.json",
+          "line": 35,
+          "function": "",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/build/faultCode.json",
+          "line": 51,
+          "function": "",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+          "line": 1642,
+          "function": "GetTimeoutFaultLevelAndCodes",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+          "line": 923,
+          "function": "GetFaultTypeFromFaultDuration",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "ascend-device-plugin",
+          "file": "component/ascend-device-plugin/pkg/common/fault_code.go",
+          "line": 1524,
+          "function": "timeoutOrRecoveryAlgorithm",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "vocab": {
+      "root_cause_types": [
+        "vm_max_map_count_misconfig"
+      ]
+    },
+    "entry_anchors": {
+      "EE1013": [
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2163,
+          "function": "ApiImpl::EventCreateWithExtendId",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 3368,
+          "function": "ApiImpl::NewContext",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 4033,
+          "function": "ApiImpl::NotifyCreate",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 715,
+          "function": "ApiImpl::CreateLaunchArgs",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2671,
+          "function": "ApiImpl::MemcpyAsync",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2795,
+          "function": "ApiImpl::GetDeviceIDs",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2190,
+          "function": "ApiImpl::EventCreateExWithExtendId",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 1183,
+          "function": "ApiImpl::LaunchNonKernelByHandle",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "cann/runtime",
+          "file": "src/runtime/api/impl/api_impl.cc",
+          "line": 2714,
+          "function": "ApiImpl::MemsetAsync",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "entry_anchors": {
+      "mindie.request.lifecycle": [
+        {
+          "kind": "source_anchor",
+          "repo": "MindIE-LLM",
+          "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+          "line": 98,
+          "function": "SingleLLMPrefillReqHandler::GetContextJsonBody",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindIE-LLM",
+          "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+          "line": 70,
+          "function": "SingleLLMPrefillReqHandler::Process",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindIE-LLM",
+          "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+          "line": 75,
+          "function": "DecodeRequestSender::SendDecodeRequestMsg",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindIE-LLM",
+          "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+          "line": 52,
+          "function": "SingleLLMPrefillReqHandler::Process",
+          "ref": "",
+          "expected_text": "if (!status.IsOk()) {",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindIE-LLM",
+          "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+          "line": 84,
+          "function": "DecodeRequestSender::SendDecodeRequestMsg",
+          "ref": "",
+          "expected_text": "if (!response.isvaliddecodeparameters()) {",
+          "expected_guard": ""
+        }
+      ]
+    }
+  },
+  {
+    "entry_anchors": {
+      "mindspeed.train_infer.sync": [
+        {
+          "kind": "source_anchor",
+          "repo": "MindSpeed-RL",
+          "file": "mindspeed_rl/workers/resharding/vllm_weight_container.py",
+          "line": 154,
+          "function": "MegatronStyleVllmWeightContainer._validate_parallel_config",
+          "ref": "",
+          "expected_text": "raise ValueError(\"infer_pp_size != 1 not supported yet\")",
+          "expected_guard": "if self._infer_pp_size != 1:"
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindSpeed-RL",
+          "file": "mindspeed_rl/models/rollout/vllm_adapter/vllm_parallel_state.py",
+          "line": 172,
+          "function": "get_allgather_tp_group_ranks",
+          "ref": "",
+          "expected_text": "",
+          "expected_guard": "if train_tensor_model_parallel_size < infer_tensor_model_parallel_size or train_tensor_model_parallel_size % infer_tensor_model_parallel_size != 0:"
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindSpeed-RL",
+          "file": "mindspeed_rl/workers/resharding/weight_adaptor.py",
+          "line": 730,
+          "function": "get_weight_adaptor",
+          "ref": "",
+          "expected_text": "raise ValueError(f\"Model architectures {arch} are not supported for now.\")",
+          "expected_guard": ""
+        },
+        {
+          "kind": "source_anchor",
+          "repo": "MindSpeed-RL",
+          "file": "mindspeed_rl/models/rollout/vllm_adapter/vllm_parallel_state.py",
+          "line": 144,
+          "function": "get_split_tp_group_ranks",
+          "ref": "",
+          "expected_text": "Can't split train tp size",
+          "expected_guard": ""
+        }
+      ]
+    }
+  }
+]

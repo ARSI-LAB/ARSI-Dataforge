@@ -1,0 +1,2243 @@
+[
+ {
+  "scenario_id": "fault.vc.queue01.001",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "the training job remains Pending before any rank starts and its PodGroup reports NotEnoughResources",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.job_enqueue_quota_reject",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/capacity/capacity.go",
+      "line": 781,
+      "function": "capacityPlugin.OnSessionOpen",
+      "ref": "",
+      "expected_text": "if !cp.checkJobEnqueueableHierarchically(ssn, queue, job) {",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "podgroup_unschedulable",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "msg := fmt.Sprintf(\"%v/%v tasks in gang unschedulable: %v\",\n\t\t\t\tunreadyTaskCount, len(job.Tasks), job.FitError())",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+     "rc.job_enqueue_quota_reject"
+   ],
+   "removed_artifacts": [
+     "sealed-job-enqueue-quota-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.podgroup.unschedulable",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job PodGroup is Unschedulable after the job-level enqueue quota check"
+    },
+    {
+     "id": "ev.queue.capacity",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job job-level enqueue quota 8 NPU, allocated 6 NPU, request 4 NPU"
+    },
+    {
+     "id": "ev.admission.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "no admission rejection and no device allocate error"
+    }
+   ],
+   "absence_signals": [
+    "no-admission-rejection",
+    "no-device-allocate-error"
+   ],
+   "removed_content": {
+     "sealed-job-enqueue-quota-ledger": "ascendjob/train-job job-level enqueue quota ledger at cluster/control-plane/volcano-scheduler: queue train-a enqueue quota is 8 NPU, 6 NPU is already allocated, and the new job requests 4 NPU; the job enqueue check rejects the job before any pod or rank is created\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "queue_quota_insufficient"
+   ],
+   "targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-scheduler"
+   ]
+  },
+   "causal_summary": "the capacity plugin's job-level enqueue quota check rejects ascendjob/train-job before any pod or rank is created because the queue quota is 8 NPU, 6 NPU is already allocated, and the job requests 4 NPU",
+  "evidence_files": {
+    "/data/evidence/fault.vc.queue01.001/topology/podgroup.yaml": "job: ascendjob/train-job\nscheduler: cluster/control-plane/volcano-scheduler\nstatus:\n  conditions:\n  - type: Unschedulable\n    status: \"True\"\n    reason: NotEnoughResources\n    message: \"1/4 tasks in gang unschedulable: queue resource quota insufficient\"\n",
+    "/data/evidence/fault.vc.queue01.001/configs/queue-state.txt": "job=ascendjob/train-job\ncomponent=cluster/control-plane/volcano-scheduler\nqueue=train-a state=open capability_npu=8 allocated_npu=6 inqueue_npu=0 elastic_npu=0 job_request_npu=4\n",
+   "/data/evidence/fault.vc.queue01.001/configs/absence.txt": "job_created=true\npodgroup_created=true\nadmission_denied=false\ndevice_allocate_error=false\n",
+   "/data/evidence/fault.vc.queue01.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.podgroup.unschedulable",
+    "path": "/data/evidence/fault.vc.queue01.001/topology/podgroup.yaml",
+    "kind": "state_record",
+    "description": "ascendjob/train-job PodGroup condition from cluster/control-plane/volcano-scheduler"
+   },
+   {
+    "id": "ev.queue.capacity",
+    "path": "/data/evidence/fault.vc.queue01.001/configs/queue-state.txt",
+    "kind": "state_record",
+     "description": "ascendjob/train-job job-level enqueue quota, allocation, and inqueue counters at cluster/control-plane/volcano-scheduler"
+   },
+   {
+    "id": "ev.admission.absent",
+     "path": "/data/evidence/fault.vc.queue01.001/configs/absence.txt",
+    "kind": "absence_signal",
+    "description": "no admission rejection or device allocate error for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.001",
+     "stdout": "ascendjob/train-job pending: job-level enqueue quota 8 NPU, allocated 6 NPU, requested 4 NPU\n"
+   }
+  ],
+  "competing_causes": [
+   "gang_missing_member",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+    "job-level enqueue quota, allocation, and inqueue counters",
+   "PodGroup unschedulable reason",
+   "admission and device-allocation error absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "gang_missing_member"
+   ],
+   "root_cause_targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-scheduler"
+   ],
+   "evidence_refs": [
+    "ev.podgroup.unschedulable"
+   ],
+   "causal_summary": "the gang was short of its minimum valid members",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.002",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "per-task",
+   "summary": "the training job remains pending with no worker pods or ranktable",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.invalid_task_min_available",
+     "domain": "D3",
+     "component": "admission",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 154,
+      "function": "validateJobCreate",
+      "ref": "",
+      "expected_text": "fmt.Fprintf(&b, \" 'minAvailable' is greater than 'replicas' in task: %s, job: %s;\", task.Name, job.Name)",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "job_admission_denied",
+     "domain": "D3",
+     "component": "admission",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 212,
+      "function": "validateJobCreate",
+      "ref": "",
+      "expected_text": "reviewResponse.Allowed = false",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.invalid_task_min_available"
+   ],
+   "removed_artifacts": [
+    "sealed-task-min-available-spec"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.admission.error",
+     "kind": "error_report",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job admission error at cluster/control-plane/volcano-webhook names minAvailable greater than replicas"
+    },
+    {
+     "id": "ev.job.spec",
+     "kind": "config",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job worker replicas 4 and task minAvailable 6"
+    },
+    {
+     "id": "ev.pods.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "no worker pods and no ranktable exist for ascendjob/train-job"
+    }
+   ],
+   "absence_signals": [
+    "job-not-created",
+    "no-worker-pods"
+   ],
+   "removed_content": {
+    "sealed-task-min-available-spec": "ascendjob/train-job admission ledger at cluster/control-plane/volcano-webhook: worker replicas=4 and task minAvailable=6; the job webhook rejects the task before any pod or PodGroup is created\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "volcano_config_error"
+   ],
+   "targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-webhook"
+   ]
+  },
+  "causal_summary": "cluster/control-plane/volcano-webhook rejects ascendjob/train-job because a worker task's minAvailable exceeds its replicas, so no worker pod is ever created",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.002/configs/admission.log": "job: ascendjob/train-job\ncomponent: cluster/control-plane/volcano-webhook\nError from server: admission webhook denied the request: 'minAvailable' is greater than 'replicas' in task: worker, job: train-job;\n",
+   "/data/evidence/fault.vc.queue01.002/configs/job-spec.yaml": "metadata:\n  name: ascendjob/train-job\nspec:\n  minAvailable: 4\n  tasks:\n  - name: worker\n    replicas: 4\n    minAvailable: 6\n    queue: train-a\n",
+   "/data/evidence/fault.vc.queue01.002/configs/absence.txt": "job: ascendjob/train-job\npod_created=false\nranktable_generated=false\n",
+   "/data/evidence/fault.vc.queue01.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.admission.error",
+    "path": "/data/evidence/fault.vc.queue01.002/configs/admission.log",
+    "kind": "error_report",
+    "description": "ascendjob/train-job admission rejection at cluster/control-plane/volcano-webhook"
+   },
+   {
+    "id": "ev.job.spec",
+    "path": "/data/evidence/fault.vc.queue01.002/configs/job-spec.yaml",
+    "kind": "config",
+    "description": "ascendjob/train-job submitted task sizes"
+   },
+   {
+    "id": "ev.pods.absent",
+     "path": "/data/evidence/fault.vc.queue01.002/configs/absence.txt",
+    "kind": "absence_signal",
+    "description": "no worker pods or ranktable were created for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.002",
+    "stdout": "ascendjob/train-job pending; no worker pods or ranktable\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "admission error text",
+   "task replicas versus minAvailable",
+   "pod existence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-webhook"
+   ],
+   "evidence_refs": [
+    "ev.job.spec"
+   ],
+   "causal_summary": "queue quota was insufficient for the job",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.003",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "the worker task reaches its own minimum, but the job remains Pending and reports NotEnoughPods",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.failed_gang_member_not_valid",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/api/job_info.go",
+      "line": 1281,
+      "function": "JobInfo.ValidTaskNum",
+      "ref": "",
+      "expected_text": "occupied := 0",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "task_validity_gate_passes",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/api/job_info.go",
+      "line": 1198,
+      "function": "JobInfo.CheckTaskValid",
+      "ref": "",
+      "expected_text": "if act, ok := actual[task]; !ok || act < minAvailable {",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "gang_validation_entered",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 67,
+      "function": "gangPlugin.OnSessionOpen",
+      "ref": "",
+      "expected_text": "if valid := job.CheckTaskValid(); !valid {",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 3,
+     "node": "gang_validation_rejects",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 84,
+      "function": "gangPlugin.OnSessionOpen",
+      "ref": "",
+      "expected_text": "if vtn < job.MinAvailable {",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 4000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 4,
+     "node": "gang_unschedulable",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "msg := fmt.Sprintf(\"%v/%v tasks in gang unschedulable: %v\",\n\t\t\t\tunreadyTaskCount, len(job.Tasks), job.FitError())",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 5000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.failed_gang_member_not_valid"
+   ],
+   "removed_artifacts": [
+    "sealed-gang-member-failure-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.podgroup.unschedulable",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "NotEnoughPods with valid 7, min 8"
+    },
+    {
+     "id": "ev.job.replicas",
+     "kind": "config",
+     "target": "rank-0",
+      "expected": "static job minAvailable 8; worker replicas 8 and task minAvailable 7"
+    },
+    {
+     "id": "ev.pods.status",
+     "kind": "state_record",
+     "target": "rank-7",
+     "expected": "seven valid workers and worker-7 Failed"
+    },
+    {
+     "id": "ev.queue.normal",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "queue capacity has room and no quota rejection"
+    }
+   ],
+   "absence_signals": [
+    "no-admission-rejection",
+    "no-queue-quota-event",
+    "no-predicate-failure"
+   ],
+   "removed_content": {
+     "sealed-gang-member-failure-ledger": "rank-7 gang member ledger: pod train-job-worker-7 entered Failed before gang readiness, leaving ValidTaskNum=7. The worker task has a static minAvailable=7, so CheckTaskValid passes, but job minAvailable=8 is not met and gang validation rejects the job\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "gang_missing_member"
+   ],
+   "targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-7/process"
+   ]
+  },
+   "causal_summary": "worker-7 Failed leaves ValidTaskNum=7; the static worker task minAvailable of 7 lets CheckTaskValid pass, but the job minAvailable of 8 is not met and gang validation rejects the job",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.003/topology/podgroup.yaml": "status:\n  conditions:\n  - type: Unschedulable\n    status: \"True\"\n    reason: NotEnoughPods\n    message: \"Not enough valid tasks for gang-scheduling, valid: 7, min: 8\"\n",
+   "/data/evidence/fault.vc.queue01.003/configs/job-spec.yaml": "job: train-job\nminAvailable: 8\nqueue: train-a\ntasks:\n- name: worker\n  replicas: 8\n  minAvailable: 7\n",
+   "/data/evidence/fault.vc.queue01.003/topology/pod-status.yaml": "job: train-job\npods:\n- name: train-job-worker-0\n  phase: Running\n- name: train-job-worker-1\n  phase: Running\n- name: train-job-worker-2\n  phase: Running\n- name: train-job-worker-3\n  phase: Running\n- name: train-job-worker-4\n  phase: Pending\n- name: train-job-worker-5\n  phase: Pending\n- name: train-job-worker-6\n  phase: Pending\n- name: train-job-worker-7\n  phase: Failed\n",
+   "/data/evidence/fault.vc.queue01.003/configs/scheduler-state.txt": "admission=Allowed\nqueue=train-a state=open capability_npu=16 allocated_npu=4 pending_request_npu=3\npredicate_rejections=0\n",
+   "/data/evidence/fault.vc.queue01.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"7\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.podgroup.unschedulable",
+    "path": "/data/evidence/fault.vc.queue01.003/topology/podgroup.yaml",
+    "kind": "state_record",
+    "description": "PodGroup condition"
+   },
+   {
+    "id": "ev.job.replicas",
+    "path": "/data/evidence/fault.vc.queue01.003/configs/job-spec.yaml",
+    "kind": "config",
+    "description": "job and task minimums"
+   },
+   {
+    "id": "ev.pods.status",
+    "path": "/data/evidence/fault.vc.queue01.003/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "worker pod phases"
+   },
+   {
+    "id": "ev.queue.normal",
+    "path": "/data/evidence/fault.vc.queue01.003/configs/scheduler-state.txt",
+    "kind": "state_record",
+    "description": "admission and queue state"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.003",
+    "stdout": "worker task minimum 7 passes with 7 valid tasks; job minimum 8 is not met; PodGroup NotEnoughPods\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "worker replicas satisfy admission while one pod is non-valid",
+   "worker task minAvailable 7 passes CheckTaskValid while job minAvailable remains 8",
+   "worker pod phase roster and ValidTaskNum status set",
+   "PodGroup reason text",
+   "admission allowance, queue capacity, and predicate rejection absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.queue.normal"
+   ],
+   "causal_summary": "queue quota blocked the job",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.004",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "partial-ranks",
+   "summary": "rank-2 remains Pending while the other ranks wait",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.node_selector_no_match",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/predicates/predicates.go",
+      "line": 739,
+      "function": "PredicatesPlugin.Predicate",
+      "ref": "",
+      "expected_text": "return api.NewFitErrWithStatus(task, node, predicateStatus...)",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "gang_unschedulable",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "msg := fmt.Sprintf(\"%v/%v tasks in gang unschedulable: %v\",\n\t\t\t\tunreadyTaskCount, len(job.Tasks), job.FitError())",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.node_selector_no_match"
+   ],
+   "removed_artifacts": [
+    "sealed-node-selector-match-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.pod.selector",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "rank-2 pod selects zone=z9"
+    },
+    {
+     "id": "ev.scheduler.no_match",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "scheduler reports no node matches the selector"
+    },
+    {
+     "id": "ev.peers.running",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "rank-0 and rank-1 run while rank-2 is pending"
+    }
+   ],
+   "absence_signals": [
+    "no-queue-quota-event",
+    "no-device-allocate-error"
+   ],
+   "removed_content": {
+    "sealed-node-selector-match-ledger": "rank-2 scheduling ledger: pod job-worker-2 requires nodeSelector zone=z9; every candidate node lacks that label and predicate filtering returns no fit\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "peer_pod_unscheduled"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 requires a node label that no node carries, so that member is never scheduled while the other ranks wait",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.004/configs/pod-spec.yaml": "pod: job-worker-2\nnodeSelector:\n  zone: z9\nresources:\n  huawei.com/Ascend910: 1\n",
+   "/data/evidence/fault.vc.queue01.004/configs/scheduler-events.log": "Warning FailedScheduling pod/job-worker-2: 0/4 nodes are available: 4 node(s) didn't match Pod's node affinity/selector.\n",
+   "/data/evidence/fault.vc.queue01.004/configs/peer-status.txt": "rank-0 Running\nrank-1 Running\nrank-2 Pending\nrank-3 Pending\n",
+   "/data/evidence/fault.vc.queue01.004/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.pod.selector",
+    "path": "/data/evidence/fault.vc.queue01.004/configs/pod-spec.yaml",
+    "kind": "config",
+    "description": "rank-2 node selector"
+   },
+   {
+    "id": "ev.scheduler.no_match",
+    "path": "/data/evidence/fault.vc.queue01.004/configs/scheduler-events.log",
+    "kind": "state_record",
+    "description": "predicate rejection"
+   },
+   {
+    "id": "ev.peers.running",
+    "path": "/data/evidence/fault.vc.queue01.004/configs/peer-status.txt",
+    "kind": "state_record",
+    "description": "peer pod states"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.004/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.004",
+    "stdout": "rank-2 pending: 0/4 nodes match nodeSelector zone=z9\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "device_plugin_alloc_failure"
+  ],
+  "distinguishing_observables": [
+   "pod nodeSelector and node labels",
+   "scheduler predicate rejection text",
+   "peer pod states and allocation error absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_plugin_alloc_failure"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.peers.running"
+   ],
+   "causal_summary": "the device plugin failed to allocate an NPU to rank-2",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.005",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "partial-ranks",
+   "summary": "rank-2 is assigned to node-b but then stalls; the gang never becomes ready and ranktable jobinfo is empty",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.device_allocate_error",
+     "domain": "D5",
+     "component": "ascend-device-plugin",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-device-plugin",
+      "file": "component/ascend-device-plugin/pkg/server/plugin.go",
+      "line": 865,
+      "function": "PluginServer.Allocate",
+      "ref": "",
+      "expected_text": "hwlog.RunLog.Errorf(\"get all npus info failed: %v\", err)",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "gang_unschedulable",
+     "domain": "D3",
+     "component": "scheduler",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/scheduler/plugins/gang/gang.go",
+      "line": 254,
+      "function": "gangPlugin.OnSessionClose",
+      "ref": "",
+      "expected_text": "msg := fmt.Sprintf(\"%v/%v tasks in gang unschedulable: %v\",\n\t\t\t\tunreadyTaskCount, len(job.Tasks), job.FitError())",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ranktable_jobinfo_failed",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 195,
+      "function": "ranktablePipeline",
+      "ref": "",
+      "expected_text": "ji, err := r.newJobInfo(job, job.Spec.ReplicaSpecs, &job.Status, &job.Spec.RunPolicy)",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.device_allocate_error"
+   ],
+   "removed_artifacts": [
+    "sealed-device-allocate-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.pod.scheduled",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank-2 pod is scheduled to node-b"
+    },
+    {
+     "id": "ev.plugin.alloc_error",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "device allocation reports NPU info failure"
+    },
+    {
+     "id": "ev.operator.jobinfo",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "ranktable jobinfo fails without rank-2 device assignment"
+    }
+   ],
+   "absence_signals": [
+    "no-predicate-failure",
+    "no-image-pull-event"
+   ],
+   "removed_content": {
+    "sealed-device-allocate-ledger": "rank-2 allocation ledger: device-plugin Allocate on node-b fails while querying NPU information; no device is assigned, the gang stays short, and ranktable jobinfo reports rank-2 without a device\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_plugin_alloc_failure"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 is scheduled to node-b but device allocation fails; the gang never becomes ready and ranktable jobinfo has no device assignment",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.005/topology/pod-status.yaml": "pod: job-worker-2\nnodeName: node-b\nphase: Pending\nconditions:\n- type: PodScheduled\n  status: \"True\"\n",
+   "/data/evidence/fault.vc.queue01.005/dl_log/devicePlugin/devicePlugin-1763615985.log": "[ERROR] device-plugin plugin.go:865 get all npus info failed: dcmi get device count error\n",
+   "/data/evidence/fault.vc.queue01.005/configs/operator.log": "[ERROR] ascend-operator ascendjob_controller.go:197 failed to generate ranktable for job<train-job>, err: pod rank 2 has no device assignment\n",
+   "/data/evidence/fault.vc.queue01.005/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.pod.scheduled",
+    "path": "/data/evidence/fault.vc.queue01.005/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-2 pod placement"
+   },
+   {
+    "id": "ev.plugin.alloc_error",
+    "path": "/data/evidence/fault.vc.queue01.005/dl_log/devicePlugin/devicePlugin-1763615985.log",
+    "kind": "state_record",
+    "description": "device allocation error"
+   },
+   {
+    "id": "ev.operator.jobinfo",
+    "path": "/data/evidence/fault.vc.queue01.005/configs/operator.log",
+    "kind": "error_report",
+    "description": "ranktable jobinfo failure"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.005/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.005",
+    "stdout": "rank-2 scheduled on node-b; device allocation failed; ranktable jobinfo failed\n"
+   }
+  ],
+  "competing_causes": [
+   "peer_pod_unscheduled",
+   "image_pull_failure"
+  ],
+  "distinguishing_observables": [
+   "pod scheduled condition versus allocation result",
+   "device-plugin allocate error",
+   "ranktable jobinfo device assignment"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "peer_pod_unscheduled"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.pod.scheduled"
+   ],
+   "causal_summary": "rank-2 pod was never scheduled to a node",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.006",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "job-level",
+   "summary": "AscendJob remains unprocessed and no worker pod or ranktable is created",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.success_policy_invalid",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_validate.go",
+      "line": 65,
+      "function": "validateBasicInfo",
+      "ref": "",
+      "expected_text": "return &validateError{\n\t\t\treason:  \"SuccessPolicyError\",\n\t\t\tmessage: `job success policy is invalid, it must be one of <\"\", AllWorkers>`,\n\t\t}",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "ascendjob_validation_rejected",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 147,
+      "function": "Reconcile",
+      "ref": "",
+      "expected_text": "if err := r.validateJob(ascendjob); err != nil {",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ranktable_pipeline_not_started",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 149,
+      "function": "Reconcile",
+      "ref": "",
+      "expected_text": "return ctrl.Result{}, r.UpdateJobStatusInApiServer(ascendjob, &ascendjob.Status)",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.success_policy_invalid"
+   ],
+   "removed_artifacts": [
+    "sealed-success-policy-validation-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.operator.validation",
+     "kind": "error_report",
+     "target": "ascendjob/train-job",
+     "expected": "ascendjob/train-job validateBasicInfo returns SuccessPolicyError at cluster/control-plane/ascend-operator"
+    },
+    {
+     "id": "ev.job.status",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+     "expected": "ascendjob/train-job status is Failed with ValidationFailed"
+    },
+    {
+     "id": "ev.queue.exists",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+     "expected": "scheduler queue train-a for ascendjob/train-job exists and is open"
+    },
+    {
+     "id": "ev.ranktable.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "no ranktable generator or ConfigMap exists for ascendjob/train-job"
+    }
+   ],
+   "absence_signals": [
+    "no-ranktable-generator",
+    "no-worker-pods"
+   ],
+   "removed_content": {
+    "sealed-success-policy-validation-ledger": "ascendjob/train-job validation ledger at cluster/control-plane/ascend-operator: successPolicy is set to an unknown value; validateBasicInfo returns SuccessPolicyError before ranktable generation or pod creation\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ascendjob_validation_rejected"
+   ],
+   "targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/ascend-operator"
+   ]
+  },
+  "causal_summary": "cluster/control-plane/ascend-operator rejects ascendjob/train-job during validation because its success policy is invalid; ranktable generation never starts and no worker pod is created",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.006/configs/operator.log": "[ERROR] ascend-operator ascendjob_controller.go:148 job<ascendjob/train-job> location=cluster/control-plane/ascend-operator failed validation, err: SuccessPolicyError: job success policy is invalid, it must be one of <\"\", AllWorkers>\n",
+   "/data/evidence/fault.vc.queue01.006/configs/job-status.yaml": "job: ascendjob/train-job\ncontroller: cluster/control-plane/ascend-operator\nphase: Failed\nconditions:\n- type: Failed\n  reason: ValidationFailed\n  message: job success policy is invalid\nranktable_generated: false\npod_created: false\n",
+   "/data/evidence/fault.vc.queue01.006/configs/queue-state.txt": "queue=train-a state=open\n",
+   "/data/evidence/fault.vc.queue01.006/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.operator.validation",
+    "path": "/data/evidence/fault.vc.queue01.006/configs/operator.log",
+    "kind": "error_report",
+    "description": "ascendjob/train-job validation error at cluster/control-plane/ascend-operator"
+   },
+   {
+    "id": "ev.job.status",
+    "path": "/data/evidence/fault.vc.queue01.006/configs/job-status.yaml",
+    "kind": "state_record",
+    "description": "ascendjob/train-job status condition"
+   },
+   {
+    "id": "ev.queue.exists",
+    "path": "/data/evidence/fault.vc.queue01.006/configs/queue-state.txt",
+    "kind": "state_record",
+    "description": "queue exists for ascendjob/train-job"
+   },
+   {
+    "id": "ev.ranktable.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no ranktable generator or ConfigMap for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.006/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.006",
+    "stdout": "ascendjob/train-job validation failed at ascend-operator: invalid success policy\n"
+   }
+  ],
+  "competing_causes": [
+   "volcano_config_error",
+   "queue_quota_insufficient"
+  ],
+  "distinguishing_observables": [
+   "validation error reason",
+   "queue existence",
+   "ranktable generator and pod absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "volcano_config_error"
+   ],
+   "root_cause_targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/ascend-operator"
+   ],
+   "evidence_refs": [
+    "ev.queue.exists"
+   ],
+   "causal_summary": "the scheduler rejected the job because its queue configuration was invalid",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.cfg.201",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "training job is rejected at submission; no ranks ever start",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.job_rejected",
+     "domain": "D3",
+      "component": "admission",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 229,
+      "function": "validateJobQueue",
+      "ref": "",
+      "expected_text": "return fmt.Sprintf(\" invalid job queue reference: %v;\", err)",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+      "node": "no_pods_created",
+      "domain": "D3",
+      "component": "admission",
+      "evidence": {
+       "kind": "source_anchor",
+       "repo": "volcano-sh/volcano",
+       "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+       "line": 212,
+       "function": "validateJobCreate",
+       "ref": "",
+       "expected_text": "reviewResponse.Allowed = false",
+       "expected_guard": ""
+      },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.job_rejected"
+   ],
+   "removed_artifacts": [
+    "ascendjob-queue-reject-diagnostic"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.vcjob.admission_error",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+     "expected": "ascendjob/train-job admission at cluster/control-plane/volcano-webhook rejects the job spec"
+    },
+    {
+     "id": "ev.pods.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "no worker pods were ever created for ascendjob/train-job"
+    }
+   ],
+   "absence_signals": [
+    "job-not-created"
+   ],
+   "removed_content": {
+    "ascendjob-queue-reject-diagnostic": "ascendjob/train-job submission diagnostic at cluster/control-plane/volcano-webhook: the job references queue prod-queue which is absent from scheduler configuration; admission denies it before any pod exists\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "volcano_config_error"
+   ],
+   "targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-webhook"
+   ]
+  },
+  "causal_summary": "cluster/control-plane/volcano-webhook rejects ascendjob/train-job because it references queue prod-queue absent from scheduler configuration; no pod is created",
+  "evidence_files": {
+   "/data/evidence/fault.vc.cfg.201/configs/admission.log": "job: ascendjob/train-job\ncomponent: cluster/control-plane/volcano-webhook\nError from server: admission webhook \"validatejob.volcano.sh\" denied the request: invalid job queue reference: queue \"prod-queue\" not found;\n",
+   "/data/evidence/fault.vc.cfg.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.vcjob.admission_error",
+     "path": "/data/evidence/fault.vc.cfg.201/configs/admission.log",
+    "kind": "state_record",
+    "description": "ascendjob/train-job admission record at cluster/control-plane/volcano-webhook"
+   },
+   {
+    "id": "ev.pods.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no worker pods exist for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.cfg.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.cfg.201",
+    "stdout": "ascendjob/train-job admission denied by volcano-webhook\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "admission error text",
+   "pod existence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-webhook"
+   ],
+   "evidence_refs": [
+    "ev.vcjob.admission_error"
+   ],
+   "causal_summary": "queue quota is exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.cfg.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.201",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "the training job remains Pending and no ranktable is generated",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "newJobInfo",
+   "reconcile_outcome": "ranktable_pipeline_returned",
+   "key_decisions": [
+    "jobinfo=error",
+    "genRankTable=not_called"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.jobinfo_input",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 195,
+      "function": "ranktablePipeline",
+      "ref": "",
+      "expected_text": "ji, err := r.newJobInfo(job, job.Spec.ReplicaSpecs, &job.Status, &job.Spec.RunPolicy)",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "jobinfo_failed",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 195,
+      "function": "ranktablePipeline",
+      "ref": "",
+      "expected_text": "ji, err := r.newJobInfo(job, job.Spec.ReplicaSpecs, &job.Status, &job.Spec.RunPolicy)",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.jobinfo_input"
+   ],
+   "removed_artifacts": [
+    "rank-3-jobinfo-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.operator.jobinfo",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "newJobInfo fails because rank-3 has no device assignment"
+    },
+    {
+     "id": "ev.rank3.assignment",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "rank-3 device_id is null while peers have assignments"
+    },
+    {
+     "id": "ev.gen.absent",
+     "kind": "absence_signal",
+     "target": "rank-3",
+     "expected": "genRankTable is never called"
+    }
+   ],
+   "absence_signals": [
+    "no-gen-ranktable-call",
+    "no-generator-registration"
+   ],
+   "removed_content": {
+    "rank-3-jobinfo-record": "rank-3 jobinfo input record: rank-3 device_id is unassigned; newJobInfo returns an error before genRankTable can run"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_jobinfo_build_failed"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 has no device assignment, so newJobInfo fails and the operator never enters ranktable generation",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.201/dl_log/ascend-operator/ascend-operator-1763676249.log": "[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:197 failed to generate ranktable for job<train-job> in namespace<default>, err: pod rank 3 has no device assignment\n",
+   "/data/evidence/fault.mindcluster.opctl.201/topology/jobinfo.txt": "entry=ascend-operator.ranktable.control\nvalidateJob=ok\nnewJobInfo=error\nreason=pod rank 3 has no device assignment\ngenRankTable_invoked=false\n",
+   "/data/evidence/fault.mindcluster.opctl.201/topology/pod-assignments.txt": "rank-1 device_id=0\nrank-2 device_id=1\nrank-3 device_id=null\nrank-4 device_id=3\n",
+   "/data/evidence/fault.mindcluster.opctl.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.operator.jobinfo",
+    "path": "/data/evidence/fault.mindcluster.opctl.201/dl_log/ascend-operator/ascend-operator-1763676249.log",
+    "kind": "error_report",
+    "description": "jobinfo generation failure"
+   },
+   {
+    "id": "ev.rank3.assignment",
+    "path": "/data/evidence/fault.mindcluster.opctl.201/topology/jobinfo.txt",
+    "kind": "state_record",
+    "description": "rank-3 is the first incomplete assignment"
+   },
+   {
+    "id": "ev.assignment.matrix",
+    "path": "/data/evidence/fault.mindcluster.opctl.201/topology/pod-assignments.txt",
+    "kind": "state_record",
+    "description": "per-rank device assignment"
+   },
+   {
+    "id": "ev.gen.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "genRankTable is not called"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindcluster.opctl.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.201",
+    "stdout": "rank-3 pending\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_generator_missing",
+   "ranktable_configmap_unavailable"
+  ],
+  "distinguishing_observables": [
+   "newJobInfo result",
+   "rank-3 device assignment",
+   "genRankTable call absence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.operator.jobinfo"
+   ],
+   "causal_summary": "jobinfo succeeded but no framework generator was registered",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.202",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-5 does not receive updated ranktable state",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "ConfigMap version write",
+   "reconcile_outcome": "reload_deferred",
+   "key_decisions": [
+    "content_changed=true",
+    "version=0"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.timestamp_source",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/ranktable/common/common.go",
+      "line": 82,
+      "function": "BaseGenerator.GetTimeStamp",
+      "ref": "",
+      "expected_text": "return r.timestamp",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "version_not_advanced",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 590,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "cm.Data[configmapVersion] = strconv.FormatUint(rtg.GetTimeStamp(), decimal)",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "version_rendered_from_timestamp",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 590,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "cm.Data[configmapVersion] = strconv.FormatUint(rtg.GetTimeStamp(), decimal)",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.timestamp_source"
+   ],
+   "removed_artifacts": [
+    "rank-5-version-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.content.changed",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "hccl.json content changes across operator restart"
+    },
+    {
+     "id": "ev.version.zero",
+     "kind": "log_record",
+     "target": "rank-5",
+     "expected": "ConfigMap version remains 0 before and after restart"
+    },
+    {
+     "id": "ev.operator.write",
+     "kind": "log_record",
+     "target": "rank-5",
+     "expected": "the operator renders ConfigMap version from BaseGenerator.GetTimeStamp"
+    }
+   ],
+   "absence_signals": [
+    "no-version-increment",
+    "no-ranktable-reload"
+   ],
+   "removed_content": {
+    "rank-5-version-record": "rank-5 ConfigMap version record: hccl.json changes from sha256 1111 to 2222 but version stays 0; rank-5 keeps the old ranktable in memory"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_timestamp_not_advanced"
+   ],
+   "targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-d/rank-5/process"
+   ]
+  },
+  "causal_summary": "the operator renders ConfigMap version from BaseGenerator.GetTimeStamp; public snapshots and logs show content changed while version remained 0, so rank-5 observed no version change and deferred ranktable reload",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.202/configs/configmap-snapshots.txt": "before_restart: hccl.json.sha256=1111 version=0\nafter_restart: hccl.json.sha256=2222 version=0\ncontent_changed=true version_changed=false\n",
+   "/data/evidence/fault.mindcluster.opctl.202/dl_log/ascend-operator/task-observer-1763660275.log": "rank-5 observer entry=ascend-operator.ranktable.control\nwatch rings-config-train-job version=0\nversion=0 unchanged; defer ranktable reload\nranktable_in_memory_sha256=1111\n",
+   "/data/evidence/fault.mindcluster.opctl.202/dl_log/ascend-operator/ascend-operator-1763638816.log": "[2026-03-20 10:00:00.000] INFO ascend-operator ascendjob_controller.go:583 write hccl.json for job train-job\n[2026-03-20 10:00:00.000] INFO ascend-operator ascendjob_controller.go:590 configmap version=0\n",
+   "/data/evidence/fault.mindcluster.opctl.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"5\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.content.changed",
+    "path": "/data/evidence/fault.mindcluster.opctl.202/configs/configmap-snapshots.txt",
+    "kind": "state_record",
+    "description": "content digest changes while version stays zero"
+   },
+   {
+    "id": "ev.version.zero",
+    "path": "/data/evidence/fault.mindcluster.opctl.202/dl_log/ascend-operator/task-observer-1763660275.log",
+    "kind": "log_record",
+    "description": "task observer defers reload"
+   },
+   {
+    "id": "ev.operator.write",
+    "path": "/data/evidence/fault.mindcluster.opctl.202/dl_log/ascend-operator/ascend-operator-1763638816.log",
+    "kind": "log_record",
+    "description": "operator rewrites hccl.json at version zero"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindcluster.opctl.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.202",
+    "stdout": "rank-5 ranktable content changed but version remains 0\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_configmap_unavailable",
+   "ranktable_generator_missing"
+  ],
+  "distinguishing_observables": [
+   "hccl.json content hash",
+   "ConfigMap version",
+   "task reload decision"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_configmap_unavailable"
+   ],
+   "root_cause_targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-d/rank-5/process"
+   ],
+   "evidence_refs": [
+    "ev.content.changed"
+   ],
+   "causal_summary": "the ConfigMap could not be read, so no version was observed",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.vc.queue01.201",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [],
+   "observed_scope": "job-level",
+   "summary": "the training job remains pending with no worker pods or ranktable",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.invalid_job_min_available",
+     "domain": "D3",
+     "component": "admission",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 180,
+      "function": "validateJobCreate",
+      "ref": "",
+      "expected_text": "if totalReplicas < job.Spec.MinAvailable {",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "job_admission_denied",
+     "domain": "D3",
+     "component": "admission",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "volcano-sh/volcano",
+      "file": "pkg/webhooks/admission/jobs/validate/admit_job.go",
+      "line": 212,
+      "function": "validateJobCreate",
+      "ref": "",
+      "expected_text": "reviewResponse.Allowed = false",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.invalid_job_min_available"
+   ],
+   "removed_artifacts": [
+    "sealed-job-min-available-spec"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.admission.error",
+     "kind": "error_report",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job admission error at cluster/control-plane/volcano-webhook names job minAvailable greater than total replicas"
+    },
+    {
+     "id": "ev.job.spec",
+     "kind": "config",
+     "target": "ascendjob/train-job",
+      "expected": "ascendjob/train-job job minAvailable 6 exceeds total replicas 4"
+    },
+    {
+     "id": "ev.pods.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "no worker pods and no ranktable exist for ascendjob/train-job"
+    }
+   ],
+   "absence_signals": [
+    "job-not-created",
+    "no-worker-pods"
+   ],
+   "removed_content": {
+     "sealed-job-min-available-spec": "ascendjob/train-job admission ledger at cluster/control-plane/volcano-webhook: job minAvailable=6 and total task replicas=4; the job webhook rejects the job before any pod or PodGroup is created\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "volcano_config_error"
+   ],
+   "targets": [
+     "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+     "cluster/control-plane/volcano-webhook"
+   ]
+  },
+  "causal_summary": "job admission at cluster/control-plane/volcano-webhook rejects ascendjob/train-job because its job-level minAvailable 6 exceeds total task replicas 4, so no worker pod is created",
+  "evidence_files": {
+   "/data/evidence/fault.vc.queue01.201/configs/admission.log": "job: ascendjob/train-job\ncomponent: cluster/control-plane/volcano-webhook\nError from server: admission webhook denied the request: job 'minAvailable' should not be greater than total replicas in tasks;\n",
+   "/data/evidence/fault.vc.queue01.201/configs/job-spec.yaml": "metadata:\n  name: ascendjob/train-job\nspec:\n  minAvailable: 6\n  tasks:\n  - name: worker\n    replicas: 4\n    queue: train-a\n",
+   "/data/evidence/fault.vc.queue01.201/configs/absence.txt": "job: ascendjob/train-job\npod_created=false\nranktable_generated=false\n",
+   "/data/evidence/fault.vc.queue01.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.admission.error",
+    "path": "/data/evidence/fault.vc.queue01.201/configs/admission.log",
+    "kind": "error_report",
+    "description": "ascendjob/train-job admission rejection at cluster/control-plane/volcano-webhook"
+   },
+   {
+    "id": "ev.job.spec",
+    "path": "/data/evidence/fault.vc.queue01.201/configs/job-spec.yaml",
+    "kind": "config",
+    "description": "ascendjob/train-job job minAvailable and total task replicas"
+   },
+   {
+    "id": "ev.pods.absent",
+     "path": "/data/evidence/fault.vc.queue01.201/configs/absence.txt",
+    "kind": "absence_signal",
+    "description": "no worker pods or ranktable were created for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.vc.queue01.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.vc.queue01.201",
+    "stdout": "ascendjob/train-job admission denied: job minAvailable 6 exceeds total replicas 4\n"
+   }
+  ],
+  "competing_causes": [
+   "queue_quota_insufficient",
+   "peer_pod_unscheduled"
+  ],
+  "distinguishing_observables": [
+   "admission error text",
+   "job minAvailable versus total task replicas",
+   "pod existence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "queue_quota_insufficient"
+   ],
+   "root_cause_targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/volcano-webhook"
+   ],
+   "evidence_refs": [
+    "ev.job.spec"
+   ],
+   "causal_summary": "queue quota was insufficient for the job",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.vc.queue01.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindcluster.opctl.203",
+  "family": "cluster-attach",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "ascend-operator.ranktable.control"
+   ],
+   "observed_scope": "job-level",
+   "summary": "AscendJob initialization stalls while retrieving ranktable state",
+   "multi_rank_asymmetric": false,
+   "control_signature": "ascend-operator.ranktable.control",
+   "first_failed_stage": "ConfigMap.Get",
+   "reconcile_outcome": "write_ranktable_returned",
+   "key_decisions": [
+    "generator_registered=true",
+    "configmap_found=false"
+   ]
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.configmap_lookup",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 572,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "err := r.Get(context.TODO(), namespacedname, cm)",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "configmap_lookup_failed",
+     "domain": "D3",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/ascendjob_controller.go",
+      "line": 572,
+      "function": "writeRanktableToCm",
+      "ref": "",
+      "expected_text": "err := r.Get(context.TODO(), namespacedname, cm)",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 2000,
+     "entry_code": "ascend-operator.ranktable.control",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.configmap_lookup"
+   ],
+   "removed_artifacts": [
+    "ascendjob-configmap-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.configmap.notfound",
+     "kind": "error_report",
+     "target": "ascendjob/train-job",
+     "expected": "the ranktable ConfigMap lookup returns NotFound"
+    },
+    {
+     "id": "ev.generator.present",
+     "kind": "state_record",
+     "target": "ascendjob/train-job",
+     "expected": "jobinfo and generator registration both succeeded"
+    },
+    {
+     "id": "ev.hccl.absent",
+     "kind": "absence_signal",
+     "target": "ascendjob/train-job",
+     "expected": "hccl.json is never written"
+    }
+   ],
+   "absence_signals": [
+    "no-configmap-read",
+    "no-hccl-json-write"
+   ],
+   "removed_content": {
+    "ascendjob-configmap-record": "ascendjob/train-job ConfigMap lookup record at cluster/control-plane/ascend-operator: rings-config-train-job is absent for the job; the generator registered for ascendjob/train-job is never used"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_configmap_unavailable"
+   ],
+   "targets": [
+    "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "cluster/control-plane/ascend-operator"
+   ]
+  },
+  "causal_summary": "jobinfo and generator registration for ascendjob/train-job succeed, but ascend-operator cannot read rings-config-train-job and returns from writeRanktableToCm",
+  "evidence_files": {
+   "/data/evidence/fault.mindcluster.opctl.203/dl_log/ascend-operator/ascend-operator-1763623233.log": "[2026-03-20 10:00:00.000] ERROR ascend-operator ascendjob_controller.go:574 failed to get ranktable configmap default/rings-config-train-job: configmaps \"rings-config-train-job\" not found\n",
+   "/data/evidence/fault.mindcluster.opctl.203/configs/configmap-state.txt": "entry=ascend-operator.ranktable.control\njob: ascendjob/train-job\ncomponent: cluster/control-plane/ascend-operator\njobinfo_built=true\ngenerator_registered=true\nconfigmap_found=false\nhccl_json_written=false\n",
+   "/data/evidence/fault.mindcluster.opctl.203/configs/configmap-listing.yaml": "namespace: default\nconfigmaps_checked:\n  - rings-config-train-job\nresult: NotFound\n",
+   "/data/evidence/fault.mindcluster.opctl.203/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.configmap.notfound",
+    "path": "/data/evidence/fault.mindcluster.opctl.203/dl_log/ascend-operator/ascend-operator-1763623233.log",
+    "kind": "error_report",
+    "description": "ascendjob/train-job ConfigMap lookup failure at ascend-operator"
+   },
+   {
+    "id": "ev.generator.present",
+    "path": "/data/evidence/fault.mindcluster.opctl.203/configs/configmap-state.txt",
+    "kind": "state_record",
+    "description": "ascendjob/train-job generator exists at ascend-operator before the lookup"
+   },
+   {
+    "id": "ev.configmap.listing",
+    "path": "/data/evidence/fault.mindcluster.opctl.203/configs/configmap-listing.yaml",
+    "kind": "state_record",
+    "description": "namespace ConfigMap lookup result for ascendjob/train-job at ascend-operator"
+   },
+   {
+    "id": "ev.hccl.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "hccl.json is not written for ascendjob/train-job"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindcluster.opctl.203/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindcluster.opctl.203",
+    "stdout": "ascendjob/train-job rings-config-train-job not found at ascend-operator\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_generator_missing",
+   "ranktable_timestamp_not_advanced"
+  ],
+  "distinguishing_observables": [
+   "ConfigMap Get result",
+   "generator registration state",
+   "hccl.json write state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+     "ascendjob/train-job"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+     "cluster/control-plane/ascend-operator"
+   ],
+   "evidence_refs": [
+    "ev.generator.present"
+   ],
+    "causal_summary": "the ConfigMap was readable but no generator was registered for ascendjob/train-job at ascend-operator",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindcluster.opctl.203",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

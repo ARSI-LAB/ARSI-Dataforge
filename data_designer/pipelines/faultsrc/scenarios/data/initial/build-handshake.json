@@ -1,0 +1,2190 @@
+[
+ {
+  "scenario_id": "fault.ic.ei0016.001",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0001"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "rank-1 fails host interface lookup with EI0001 during communicator build",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.ifname_absent",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/common/sal.cc",
+      "line": 494,
+      "function": "FindLocalHostIP",
+      "ref": "",
+      "expected_text": "HcclResult ret = FindLocalHostIPByIfname(ifInfos, ip);",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "host_ip_lookup_failed",
+     "domain": "D6",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/common/sal.cc",
+      "line": 506,
+      "function": "FindLocalHostIP",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[%s][%s]%s\", LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_ENV_CONFIG.c_str(), errormessage.c_str());",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0001_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/common/sal.cc",
+      "line": 508,
+      "function": "FindLocalHostIP",
+      "ref": "",
+      "expected_text": "RPT_ENV_ERR(\n                true, \"EI0001\", std::vector<std::string>({\"value\", \"env\", \"expect\"}),\n                std::vector<std::string>(\n                    {hcclSocketIfnameStr, \"HCCL_SOCKET_IFNAME\",\n                     \"a valid network interface name (e.g., eth0, bound0) present on this host\"}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0001",
+     "environmental_event": false
+    },
+    {
+     "step": 3,
+     "node": "host_lookup_abort",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/common/sal.cc",
+      "line": 518,
+      "function": "FindLocalHostIP",
+      "ref": "",
+      "expected_text": "return HCCL_E_NOT_FOUND;",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 4000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.ifname_absent"
+   ],
+   "removed_artifacts": [
+    "rank-1-ifname-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.env.ifname_rank1",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "HCCL_SOCKET_IFNAME=bond0"
+    },
+    {
+     "id": "ev.host.interfaces",
+     "kind": "state_record",
+     "target": "node-b",
+     "expected": "host interfaces are lo and eth0; bond0 is absent"
+    },
+    {
+     "id": "ev.rank1.ei0001",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0001 after host interface lookup failure"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "rank-1-ifname-ledger": "rank-1 launch environment ledger:\nHCCL_SOCKET_IFNAME=bond0 was set only for job-worker-1\nnode-b host interface inventory at launch: lo, eth0; bond0 was absent\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_nic_misconfig"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 selects absent interface bond0, host interface lookup reports EI0001 and returns HCCL_E_NOT_FOUND before topo exchange",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.001/configs/env-ifname.log": "rank-0 HCCL_SOCKET_IFNAME=eth0\nrank-1 HCCL_SOCKET_IFNAME=bond0\nrank-2 HCCL_SOCKET_IFNAME=eth0\nrank-3 HCCL_SOCKET_IFNAME=eth0\n",
+   "/data/evidence/fault.ic.ei0016.001/configs/interfaces.txt": "node-b interfaces: lo, eth0\n",
+   "/data/evidence/fault.ic.ei0016.001/process_log/debug/plog/plog-17102_1763639192.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [sal.cc:503] set ifname to [bond0] by HCCL_SOCKET_IFNAME, but not found in the environment\n[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [sal.cc:508] RPT_ENV_ERR EI0001 value=bond0 env=HCCL_SOCKET_IFNAME expect=a valid network interface name present on this host\n[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [sal.cc:518] get host ip fail by socket Ifname, return HCCL_E_NOT_FOUND\n",
+   "/data/evidence/fault.ic.ei0016.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.env.ifname_rank1",
+    "path": "/data/evidence/fault.ic.ei0016.001/configs/env-ifname.log",
+    "kind": "config",
+    "description": "rank-1 requests bond0"
+   },
+   {
+    "id": "ev.host.interfaces",
+    "path": "/data/evidence/fault.ic.ei0016.001/configs/interfaces.txt",
+    "kind": "state_record",
+    "description": "host inventory omits bond0"
+   },
+   {
+    "id": "ev.rank1.ei0001",
+    "path": "/data/evidence/fault.ic.ei0016.001/process_log/debug/plog/plog-17102_1763639192.log",
+    "kind": "timing_signal",
+    "description": "EI0001 after failed host interface lookup"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.001",
+    "stdout": "rank-0 waiting\nrank-1 ifname-error\nrank-2 waiting\nrank-3 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "interface name in process environment",
+   "host interface inventory",
+   "per-rank error locality"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.env.ifname_rank1"
+   ],
+   "causal_summary": "network to rank-1 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0016.002",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "handshake times out for rank-2 while other ranks complete",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.path_loss",
+     "domain": "D6",
+     "component": "network",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/base_comm/resources/endpoint_pairs/channels/host/host_rdma_connection.cc",
+      "line": 125,
+      "function": "HostRdmaConnection::CreateQp",
+      "ref": "",
+      "expected_text": "ret = RaSetQpAttrTimeout(qpInfo_.qpHandle, &(qpInfo_.retryInterval));",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "socket_wait_timeout",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/base_comm/resources/hccp/rdma_service/rs_rdma.c",
+      "line": 2395,
+      "function": "RsTypicalQpStateModifytoRts",
+      "ref": "",
+      "expected_text": "attr.timeout = (uint8_t)localQpInfo->retryTime;",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0006_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 820,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]\",\n                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.path_loss"
+   ],
+   "removed_artifacts": [
+    "spine-port-change-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.timeout",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "rank-2 times out while ranks 0, 1, and 3 complete"
+    },
+    {
+     "id": "ev.switch.drops",
+     "kind": "state_record",
+     "target": "spine-2",
+     "expected": "interface counters show RX drops and errors"
+    },
+    {
+     "id": "ev.mesh.latency",
+     "kind": "state_record",
+     "target": "cluster",
+     "expected": "latency matrix isolates degradation to the rank-2 path"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "spine-port-change-ledger": "spine-2 port xe-0/1/3 change ledger:\nqueue shaping revision 881 introduced microburst drops on the path used by rank-2 (node-b)\nmeasured loss 6.1%, p95 latency 1.8 s; other rank paths remained at 0.0% loss\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "network_degradation"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "spine port degradation causes packet loss and latency that prevent rank-2 from establishing its socket, producing EI0006 while the other ranks complete",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.002/process_log/debug/plog/plog-17216_1763643276.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [hccl_socket_manager.cc:821] wait socket establish timeout, role[1] rank[2] timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0016.002/configs/switch-counters.txt": "spine-2 xe-0/1/3 toward node-b/rank-2 rx_drops 18411 rx_errors 932\n",
+   "/data/evidence/fault.ic.ei0016.002/configs/ping-mesh.txt": "rank0->rank2 1801ms loss 6.1%\nrank1->rank3 2ms loss 0.0%\nrank0->rank1 2ms loss 0.0%\n",
+   "/data/evidence/fault.ic.ei0016.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.timeout",
+    "path": "/data/evidence/fault.ic.ei0016.002/process_log/debug/plog/plog-17216_1763643276.log",
+    "kind": "timing_signal",
+    "description": "rank-2 times out"
+   },
+   {
+    "id": "ev.switch.drops",
+    "path": "/data/evidence/fault.ic.ei0016.002/configs/switch-counters.txt",
+    "kind": "state_record",
+    "description": "switch port drops"
+   },
+   {
+    "id": "ev.mesh.latency",
+    "path": "/data/evidence/fault.ic.ei0016.002/configs/ping-mesh.txt",
+    "kind": "state_record",
+    "description": "path-specific latency and loss"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.002",
+    "stdout": "rank-0 ready\nrank-1 ready\nrank-2 timeout\nrank-3 ready\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "per-rank handshake completion matrix",
+   "switch interface drop counters",
+   "path-specific latency"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.timeout"
+   ],
+   "causal_summary": "the affected path is administratively down",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0016.003",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "the collective reports EI0015 while rank-3 joins later than its peers",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.late_module",
+     "domain": "D1",
+      "component": "pytorch",
+     "evidence": {
+       "kind": "doc_anchor",
+       "repo": "",
+       "file": "",
+       "line": null,
+       "function": "",
+       "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+       "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+      "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "topo_exchange_peer_absent",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 448,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "auto timeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.late_module"
+   ],
+   "removed_artifacts": [
+    "node-c-load-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.rank3_late",
+     "kind": "timing_signal",
+     "target": "rank-3",
+     "expected": "rank-3 issues init 135 seconds after peers, after peers' 120-second timeout"
+    },
+    {
+     "id": "ev.nodec.load",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "load average and module status show initialization delay"
+    },
+    {
+     "id": "ev.rank0.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0015 on waiting ranks"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "node-c-load-ledger": "node-c host load ledger for job-worker-3 (rank-3):\nkernel module load queue delayed the worker by 135 seconds\nload average 14.2; NPU driver modules finished at 11:58:50; rank-3 started at 11:58:52\npeers reached their 120s connect timeout at 11:58:37\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "slow_node"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-c/rank-3/process"
+   ]
+  },
+  "causal_summary": "node-c's module loading delays rank-3 by 135 seconds (modules finish at 11:58:50 and rank-3 starts at 11:58:52), so peers exhaust their 120-second connect budget at 11:58:37 and report EI0015",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.003/process_log/run/entry-times.log": "rank-0 11:56:37\nrank-1 11:56:37\nrank-2 11:56:37\nrank-3 11:58:52\n",
+   "/data/evidence/fault.ic.ei0016.003/configs/node-c-load.txt": "load1 14.2\nnpu_modules: loading until 11:58:50\n",
+   "/data/evidence/fault.ic.ei0016.003/process_log/debug/plog/plog-17065_1763647268.log": "[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:457] RPT_INPUT_ERR EI0015 error_reason=1. The current node is disconnected from the root node host\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.000.000 [topoinfo_exchange_agent.cc:459] topo exchange agent get socket timeout! timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0016.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.rank3_late",
+    "path": "/data/evidence/fault.ic.ei0016.003/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "rank-3 init delay extends beyond the peers' 120-second timeout"
+   },
+   {
+    "id": "ev.nodec.load",
+    "path": "/data/evidence/fault.ic.ei0016.003/configs/node-c-load.txt",
+    "kind": "state_record",
+    "description": "node-c initialization load"
+   },
+   {
+    "id": "ev.rank0.ei0015",
+    "path": "/data/evidence/fault.ic.ei0016.003/process_log/debug/plog/plog-17065_1763647268.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on waiting rank"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.003",
+    "stdout": "rank-0 connect-timeout\nrank-1 waiting\nrank-2 waiting\nrank-3 late-start\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "per-rank init issuance times",
+   "process presence at the timeout window",
+   "host load and module status"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.ei0015"
+   ],
+   "causal_summary": "network to rank-3 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0017.001",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "socket handshake waits while rank-5 exits during preflight",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.peer_exit",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "hcomm_g_msg",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/link_timeout_EI0006.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "peer_absent_at_handshake",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 820,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]\",\n                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0006_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 820,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]\",\n                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.peer_exit"
+   ],
+   "removed_artifacts": [
+    "rank-5-exit-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank5.pod_failed",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "pod phase Failed with exit code 1"
+    },
+    {
+     "id": "ev.proc.rank5_absent",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "process snapshot omits rank-5"
+    },
+    {
+     "id": "ev.rank0.ei0006",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0006 on waiting ranks"
+    }
+   ],
+   "absence_signals": [
+    "rank-5-silent"
+   ],
+   "removed_content": {
+    "rank-5-exit-record": "rank-5 process record:\npython3 pid 184433 exited with code 1 after preflight assertion\nexit timestamp 12:04:17, before socket handshake\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "peer_process_exit"
+   ],
+   "targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-c/rank-5/process"
+   ]
+  },
+  "causal_summary": "rank-5 exits before handshake, so waiting ranks report EI0006 socket timeouts",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0017.001/topology/pod-status.yaml": "pod: job-worker-5\nphase: Failed\ncontainerStatuses:\n- state:\n    terminated:\n      exitCode: 1\n",
+   "/data/evidence/fault.ic.ei0017.001/configs/proc-snapshot.log": "rank-0 running\nrank-1 running\nrank-2 running\nrank-3 running\nrank-4 running\n",
+   "/data/evidence/fault.ic.ei0017.001/process_log/debug/plog/plog-17045_1763650497.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [hccl_socket_manager.cc:821] wait socket establish timeout, role[1] rank[0] timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0017.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"5\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank5.pod_failed",
+    "path": "/data/evidence/fault.ic.ei0017.001/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-5 pod failed"
+   },
+   {
+    "id": "ev.proc.rank5_absent",
+    "path": "/data/evidence/fault.ic.ei0017.001/configs/proc-snapshot.log",
+    "kind": "state_record",
+    "description": "rank-5 process absent"
+   },
+   {
+    "id": "ev.rank0.ei0006",
+    "path": "/data/evidence/fault.ic.ei0017.001/process_log/debug/plog/plog-17045_1763650497.log",
+    "kind": "timing_signal",
+    "description": "EI0006 on waiting ranks"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "rank 5 silent",
+    "target": "rank-5",
+    "expected": "rank 5 silent"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0017.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0017.001",
+    "stdout": "rank-0 timeout\nrank-1 waiting\nrank-2 waiting\nrank-3 waiting\nrank-4 waiting\nrank-5 silent\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "host_nic_misconfig"
+  ],
+  "distinguishing_observables": [
+   "pod phase and exit code",
+   "per-rank log presence",
+   "host interface configuration"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-5/process"
+   ],
+   "evidence_refs": [
+    "ev.rank5.pod_failed"
+   ],
+   "causal_summary": "network to rank-5 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0017",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0017.002",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 reports EI0015 while communicating with the root server on port 60000",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.route_blackhole",
+     "domain": "D6",
+     "component": "network",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 434,
+      "function": "TopoInfoExchangeAgent::PrintSocketTimeoutReasons",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n        \"1. local host ip is [%s], server host ip and port is [%s:%u], Please check the network connectivity. \"\n        \"If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to \"\n        \"specify ifname and server port.\",\n        socket->GetLocalIp().GetReadableIP(), serverIp.GetReadableIP(), port);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "server_port_unreachable",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 434,
+      "function": "TopoInfoExchangeAgent::PrintSocketTimeoutReasons",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n        \"1. local host ip is [%s], server host ip and port is [%s:%u], Please check the network connectivity. \"\n        \"If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to \"\n        \"specify ifname and server port.\",\n        socket->GetLocalIp().GetReadableIP(), serverIp.GetReadableIP(), port);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.route_blackhole"
+   ],
+   "removed_artifacts": [
+    "route-policy-change"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.route.next_hop",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "policy lookup 100 routes root-server port 60000 via unreachable next-hop 10.20.0.7"
+    },
+    {
+     "id": "ev.probe.port60000",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "TCP 60000 times out while TCP 22 succeeds"
+    },
+    {
+     "id": "ev.rank2.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "EI0015 after connect timeout"
+     },
+     {
+      "id": "ev.peer.process_presence",
+      "kind": "state_record",
+      "target": "rank-2",
+      "expected": "peer root-server process keeps a live heartbeat through the port-60000 timeout"
+    }
+   ],
+   "absence_signals": [
+    "no-peer-process-exit-record"
+   ],
+   "removed_content": {
+    "route-policy-change": "route policy change:\nrevision 927 pinned rank-2's 192.168.2.10/32 path to a decommissioned next hop\nmanagement port 22 uses a different route and remains reachable\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "network_unreachable"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2's stale ECMP route blackholes the rank-server service port, causing EI0015 while management port 22 and the peer root-server process heartbeat remain healthy",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0017.002/configs/route-table.txt": "policy lookup 100 (dst port 60000):\n192.168.2.10/32 via 10.20.0.7 dev eth0\nnext-hop 10.20.0.7: ARP INCOMPLETE, unreachable\nmain table:\n192.168.2.10/32 via 192.168.1.10 dev eth1\n",
+   "/data/evidence/fault.ic.ei0017.002/configs/probe.log": "tcp 192.168.2.10 port 60000 via policy lookup 100 timeout\ntcp 192.168.2.10 port 22 via main lookup ok\n",
+   "/data/evidence/fault.ic.ei0017.002/configs/process-heartbeat.log": "[INFO] 2025-03-19 04:15:00.000 peer root-server process pid=17290 state=alive heartbeat=ok\n[INFO] 2025-03-19 04:16:10.000 peer root-server process pid=17290 state=alive heartbeat=ok\n[INFO] 2025-03-19 04:16:20.000 peer root-server process pid=17290 state=alive heartbeat=ok\n",
+   "/data/evidence/fault.ic.ei0017.002/process_log/debug/plog/plog-17291_1763680712.log": "[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:459] topo exchange agent get socket timeout! timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0017.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.route.next_hop",
+    "path": "/data/evidence/fault.ic.ei0017.002/configs/route-table.txt",
+    "kind": "config",
+    "description": "port 60000 policy route via unreachable next-hop 10.20.0.7 while the main route remains separate"
+   },
+   {
+    "id": "ev.probe.port60000",
+    "path": "/data/evidence/fault.ic.ei0017.002/configs/probe.log",
+    "kind": "timing_signal",
+    "description": "port 60000 times out under policy lookup 100 while port 22 succeeds under main lookup"
+   },
+   {
+    "id": "ev.rank2.ei0015",
+    "path": "/data/evidence/fault.ic.ei0017.002/process_log/debug/plog/plog-17291_1763680712.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-2"
+   },
+   {
+     "id": "ev.peer.process_presence",
+     "path": "/data/evidence/fault.ic.ei0017.002/configs/process-heartbeat.log",
+     "kind": "state_record",
+     "description": "peer root-server process heartbeat remains alive through the port-60000 timeout"
+    },
+    {
+     "id": "ev.absence.peer_process_exit",
+    "path": "",
+    "kind": "absence_signal",
+     "description": "no peer process exit record while port 60000 times out and the peer heartbeat stays alive",
+    "target": "rank-2",
+     "expected": "no peer process exit record while port 60000 times out and the peer heartbeat stays alive"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0017.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0017.002",
+    "stdout": "rank-0 ready\nrank-1 ready\nrank-2 connect-timeout\nrank-3 ready\n"
+   }
+  ],
+  "competing_causes": [
+   "host_nic_misconfig",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "route next hop for the service subnet",
+   "service port versus management port probes",
+   "peer process heartbeat during the timeout",
+   "per-rank init timing"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_nic_misconfig"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.route.next_hop"
+   ],
+   "causal_summary": "the host interface is misconfigured",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0017",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0017.003",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0016"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "rank-7 fails communicator initialization with EI0016 while peer ranks complete",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.tls_ca_split",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1057,
+      "function": "TopoInfoExchangeAgent::VerifyClusterTlsConsistency",
+      "ref": "",
+      "expected_text": "if (rankInfo.tlsStatus == TlsStatus::ENABLE) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "tls_status_split",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1070,
+      "function": "TopoInfoExchangeAgent::VerifyClusterTlsConsistency",
+      "ref": "",
+      "expected_text": "if (!tlsEnableRank.empty() && !tlsDisableRank.empty()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0016_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1146,
+      "function": "TopoInfoExchangeAgent::ReportTlsConfigurationError",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n        true, \"EI0016\", std::vector<std::string>({\"value\", \"variable\", \"expect\"}),\n        std::vector<std::string>(\n            {tlsInconsistentTlsType, \" \\\"tls\\\" \",\n             \" \\\"All ranks are consistent. Current status: rankList for enabled tls:\" + tlsInconsistentEnableStr\n                 + \"; \"\n                   \"rankList for disabled tls:\"\n                 + tlsInconsistentDisableStr + \" rankList for query failure tls:\" + tlsUnknownRankStr + \"\\\"\"}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0016",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.tls_ca_split"
+   ],
+   "removed_artifacts": [
+    "rank-7-cert-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.tls.rank7_disable",
+     "kind": "state_record",
+     "target": "rank-7",
+     "expected": "tlsStatus is DISABLE only for rank-7"
+    },
+    {
+     "id": "ev.cert.issuer",
+     "kind": "state_record",
+     "target": "rank-7",
+     "expected": "rank-7 certificate issuer is the old CA"
+    },
+    {
+     "id": "ev.network.healthy",
+     "kind": "state_record",
+     "target": "cluster",
+     "expected": "service-port probes and interface counters are healthy"
+    }
+   ],
+   "absence_signals": [
+    "no-network-loss"
+   ],
+   "removed_content": {
+    "rank-7-cert-ledger": "rank-7 certificate ledger:\ndevice certificate issuer remained old-ca during rollout revision 229\ntlsStatus reported DISABLE only on rank-7 while every other communicator rank reported ENABLE\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "tls_cert_mismatch"
+   ],
+   "targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-d/rank-7/process"
+   ]
+  },
+  "causal_summary": "rank-7 retains an old-CA certificate, so its TLS status differs from peers and the cluster consistency check reports EI0016",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0017.003/configs/tls-status.txt": "rank-0 ENABLE\nrank-1 ENABLE\nrank-2 ENABLE\nrank-3 ENABLE\nrank-4 ENABLE\nrank-5 ENABLE\nrank-6 ENABLE\nrank-7 DISABLE\nrank-8 ENABLE\n",
+   "/data/evidence/fault.ic.ei0017.003/configs/cert-issuers.txt": "rank-7 issuer old-ca\nrank-0 issuer new-ca\n",
+   "/data/evidence/fault.ic.ei0017.003/configs/probe.log": "all rank service probes 2ms loss 0.0%\n",
+   "/data/evidence/fault.ic.ei0017.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"7\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.tls.rank7_disable",
+    "path": "/data/evidence/fault.ic.ei0017.003/configs/tls-status.txt",
+    "kind": "state_record",
+    "description": "only rank-7 is TLS-disabled"
+   },
+   {
+    "id": "ev.cert.issuer",
+    "path": "/data/evidence/fault.ic.ei0017.003/configs/cert-issuers.txt",
+    "kind": "state_record",
+    "description": "rank-7 uses old CA"
+   },
+   {
+    "id": "ev.network.healthy",
+    "path": "/data/evidence/fault.ic.ei0017.003/configs/probe.log",
+    "kind": "state_record",
+    "description": "network path healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no network loss",
+    "target": "rank-7",
+    "expected": "no network loss"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0017.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0017.003",
+    "stdout": "rank-0 tls-ready\nrank-1 tls-ready\nrank-2 tls-ready\nrank-3 tls-ready\nrank-4 tls-ready\nrank-5 tls-ready\nrank-6 tls-ready\nrank-7 tls-disabled\nrank-8 tls-ready\n"
+   }
+  ],
+  "competing_causes": [
+   "host_nic_misconfig",
+   "network_unreachable",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "per-rank TLS status",
+   "certificate issuer lineage",
+   "service-port network health",
+   "per-rank init timing"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_nic_misconfig"
+   ],
+   "root_cause_targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-7/process"
+   ],
+   "evidence_refs": [
+    "ev.tls.rank7_disable"
+   ],
+   "causal_summary": "the rank-7 host interface is misconfigured",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0017",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0006.201",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0006"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "distributed job times out during socket handshake; one rank silent",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.peer_exit",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "hcomm_g_msg",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/link_timeout_EI0006.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "peer_absent_at_handshake",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 820,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]\",\n                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0006_all_ranks",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/algorithm/impl/resource_manager/hccl_socket_manager.cc",
+      "line": 820,
+      "function": "HcclSocketManager::WaitLinkEstablish",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                \"[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]\",\n                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0006",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.peer_exit"
+   ],
+   "removed_artifacts": [
+    "rank-4-crash-stack"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.timeout_burst",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0006 timeout burst"
+    },
+    {
+     "id": "ev.rank4.pod_terminated",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "pod record shows termination with exit code"
+    },
+    {
+     "id": "ev.rank4.handshake_absence",
+     "kind": "absence_signal",
+     "target": "rank-4",
+     "expected": "no handshake log on rank-4"
+    }
+   ],
+   "absence_signals": [
+    "rank-4-silent"
+   ],
+   "removed_content": {
+    "rank-4-crash-stack": "rank-4 worker stderr (node-d, job-worker-4):\nTraceback (most recent call last):\n  File \"train.py\", line 214, in <module>\n    main()\nRuntimeError: DataLoader worker (pid 17531) exited unexpectedly\n[rank-4] python3 exited with code 1 at 2026-03-18-10:31:40.000.000\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "peer_process_exit"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-d/rank-4/process"
+   ]
+  },
+  "causal_summary": "rank-4 process terminated before handshake; remaining ranks report EI0006 timeouts",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0006.201/process_log/debug/plog/plog-17163_1763617760.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.403 [hccl_socket_manager.cc:821] [17528][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[1] timeout[120 s]\n[ERROR] HCCL(17529,python3):2026-03-18-10:33:52.201.110 [hccl_socket_manager.cc:821] [17529][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[2] timeout[120 s]\n[ERROR] HCCL(17530,python3):2026-03-18-10:33:52.305.220 [hccl_socket_manager.cc:821] [17530][Wait][LinkEstablish]wait socket establish timeout, role[1] rank[3] timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0006.201/topology/pod-status.yaml": "pod: job-worker-4\nphase: Failed\ncontainerStatuses:\n- state:\n    terminated:\n      exitCode: 1\n      finishedAt: \"2026-03-18T10:31:40Z\"\n",
+   "/data/evidence/fault.ic.ei0006.201/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-c\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"1\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"2\"}]}, {\"server_id\": \"node-d\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"3\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"4\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0006.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"4\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.timeout_burst",
+    "path": "/data/evidence/fault.ic.ei0006.201/process_log/debug/plog/plog-17163_1763617760.log",
+    "kind": "timing_signal",
+    "description": "EI0006 timeout burst on rank-1"
+   },
+   {
+    "id": "ev.rank4.pod_terminated",
+    "path": "/data/evidence/fault.ic.ei0006.201/topology/pod-status.yaml",
+    "kind": "state_record",
+    "description": "rank-4 pod terminated with exit code"
+   },
+   {
+    "id": "ev.rank4.handshake_absence",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "rank-4 produced no handshake log"
+   },
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.ic.ei0006.201/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable declares four ranks"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0006.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0006.201",
+    "stdout": "rank-1 timeout\nrank-2 timeout\nrank-3 timeout\nrank-4 silent\n"
+   }
+  ],
+  "competing_causes": [
+   "peer_pod_unscheduled",
+   "network_unreachable"
+  ],
+  "distinguishing_observables": [
+   "pod phase and exit code",
+   "per-rank log presence"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "peer_pod_unscheduled"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D3"
+   ],
+   "locations": [
+    "node-d/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.rank4.handshake_absence"
+   ],
+   "causal_summary": "rank-4 pod was never scheduled",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0006.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0016.201",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0016"
+   ],
+   "observed_scope": "partial-ranks",
+   "summary": "communicator initialization fails with EI0016 on rank-1 and rank-2 while both processes remain alive",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.tls_mismatch",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/platform/resource/socket/hccl_network.cc",
+      "line": 397,
+      "function": "HcclNetDevGetTlsStatus",
+      "ref": "",
+      "expected_text": "HcclResult ret = HrtRaGetTlsEnable(&raInfo, &tlsEnable);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "tls_switch_inconsistent",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1071,
+      "function": "TopoInfoExchangeAgent::VerifyClusterTlsConsistency",
+      "ref": "",
+      "expected_text": "isTlsConsistent = false;",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "tls_consistency_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 1146,
+      "function": "TopoInfoExchangeAgent::ReportTlsConfigurationError",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n        true, \"EI0016\", std::vector<std::string>({\"value\", \"variable\", \"expect\"}),\n        std::vector<std::string>(\n            {tlsInconsistentTlsType, \" \\\"tls\\\" \",\n             \" \\\"All ranks are consistent. Current status: rankList for enabled tls:\" + tlsInconsistentEnableStr\n                 + \"; \"\n                   \"rankList for disabled tls:\"\n                 + tlsInconsistentDisableStr + \" rankList for query failure tls:\" + tlsUnknownRankStr + \"\\\"\"}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0016",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.tls_mismatch"
+   ],
+   "removed_artifacts": [
+    "tls-mismatch-diagnostic-rank-2"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.tls.rank1_config",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "device NIC TLS switch enabled on rank-1 (hccn_tool -tls -g)"
+    },
+    {
+     "id": "ev.tls.rank2_config",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "device NIC TLS switch disabled on rank-2 (hccn_tool -tls -g)"
+    },
+    {
+     "id": "ev.tls.cluster_policy",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "cluster TLS policy requires TLS enabled on all ranks; rank-2 disabled switch deviates from the baseline"
+    },
+    {
+     "id": "ev.entry.both_alive",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "observed rank-1 and rank-2 processes issued communicator init"
+    },
+    {
+     "id": "ev.rank1.tls_reject",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0016 TLS configuration inconsistency rejection at init"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "tls-mismatch-diagnostic-rank-2": "rank-2 device NIC TLS consistency diagnostic:\nlocal tls switch[0] (disable) differs from peer rank-1 tls switch[1] (enable);\ncluster TLS configuration is inconsistent on rank-2\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "tls_cert_mismatch"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2's device NIC TLS switch is disabled while rank-1's is enabled; the cluster TLS policy requires TLS enabled on all ranks, so VerifyClusterTlsConsistency marks the per-rank TLS switch set inconsistent and ReportTlsConfigurationError rejects it with EI0016 before link establishment",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.201/configs/rank-1.tls-config": "hccn_tool -i 0 -tls -g\ndev_id:0, tls switch[1](0:disable, 1:enable), tls alarm time threshold[60]days\n",
+   "/data/evidence/fault.ic.ei0016.201/configs/rank-2.tls-config": "hccn_tool -i 0 -tls -g\ndev_id:0, tls switch[0](0:disable, 1:enable), tls alarm time threshold[60]days\n",
+   "/data/evidence/fault.ic.ei0016.201/configs/cluster-tls-policy.yaml": "# cluster TLS policy baseline (control-plane)\npolicy: cluster-tls-consistency\nrequire_tls_enabled: true\nscope: all-ranks\nexpected_tls_switch: 1\nnote: every rank device NIC TLS switch must be enabled; a disabled switch deviates from the cluster baseline\n",
+   "/data/evidence/fault.ic.ei0016.201/process_log/run/entry-times.log": "[INFO] HCCL(17528,python3):2026-03-18-10:31:40.100.000 [op_base.cc:1244] [17528]Entry-HcclCommInitRootInfoInner:ranks[4], rank[1], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(17529,python3):2026-03-18-10:31:40.120.000 [op_base.cc:1244] [17529]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.ic.ei0016.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n",
+   "/data/evidence/fault.ic.ei0016.201/process_log/debug/plog/plog-17175_1763613236.log": "[ERROR] HCCL(17528,python3):2026-03-18-10:31:41.113.403 [topoinfo_exchange_agent.cc:1146] [17528][InitGroupStage][RanktableCheck]Value Disable for config \"tls\" is invalid. Expected Value:\"All ranks are consistent. Current status : rankList for enabled tls:[192.168.1.10/0]; rankList for disabled tls:[192.168.1.11/0]; rankList for query failure tls:\".\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.tls.rank1_config",
+    "path": "/data/evidence/fault.ic.ei0016.201/configs/rank-1.tls-config",
+    "kind": "config",
+    "description": "rank-1 device TLS switch state"
+   },
+   {
+    "id": "ev.tls.rank2_config",
+    "path": "/data/evidence/fault.ic.ei0016.201/configs/rank-2.tls-config",
+    "kind": "config",
+    "description": "rank-2 device TLS switch state"
+   },
+   {
+    "id": "ev.tls.cluster_policy",
+    "path": "/data/evidence/fault.ic.ei0016.201/configs/cluster-tls-policy.yaml",
+    "kind": "config",
+    "description": "cluster TLS policy baseline requiring TLS enabled on all ranks"
+   },
+   {
+    "id": "ev.entry.both_alive",
+    "path": "/data/evidence/fault.ic.ei0016.201/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "communicator init issued on the observed rank-1 and rank-2 processes"
+   },
+   {
+    "id": "ev.rank1.tls_reject",
+    "path": "/data/evidence/fault.ic.ei0016.201/process_log/debug/plog/plog-17175_1763613236.log",
+    "kind": "timing_signal",
+    "description": "EI0016 TLS inconsistency rejection on rank-1"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.201",
+    "stdout": "rank-1 tls-enabled\nrank-2 tls-disabled\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "per-rank device TLS switch state",
+   "process liveness for the observed rank-1 and rank-2 entries",
+   "EI0016 consistency rejection precedes any link timeout",
+   "cluster TLS policy baseline identifies rank-2 as the deviating side"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.tls_reject"
+   ],
+   "causal_summary": "link to rank-2 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0015.202",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "communicator build times out; one rank joins much later than the rest",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.late_start",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "connect_wait_exceeds_budget",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.late_start"
+   ],
+   "removed_artifacts": [
+    "slow-start-diagnostic-rank-4"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.time_gap",
+     "kind": "timing_signal",
+     "target": "rank-4",
+     "expected": "rank-4 init issued 200s after peers"
+    },
+    {
+     "id": "ev.config.connect_timeout",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "HCCL_CONNECT_TIMEOUT=120"
+    },
+    {
+     "id": "ev.rank1.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0015 on the waiting ranks"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "slow-start-diagnostic-rank-4": "rank-4 startup diagnostic: host load spike delayed python3 startup;\ncommunicator init issued at 2025-11-20-11:59:56.716.583, ~200s after peers;\nthe topo-exchange server on rank-4 came up after the peers' 120s connect budget\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "slow_node"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-d/rank-4/process"
+   ]
+  },
+  "causal_summary": "rank-4 owns rootinfo but issues communicator init 200s after peers; its topo-exchange server comes up after the peers' 120s connect budget expires",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0015.202/process_log/run/entry-times.log": "[INFO] HCCL(3079955,python3):2025-11-20-11:56:30.100.000 [op_base_host.cc:814] [3079955]Entry-HcclGetRootInfo:rootInfo[0xaaaab3c2d1e0], deviceLogicId[1]\n[INFO] HCCL(3079952,python3):2025-11-20-11:56:37.100.000 [op_base.cc:1244] [3079952]Entry-HcclCommInitRootInfoInner:ranks[4], rank[1], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079953,python3):2025-11-20-11:56:37.200.000 [op_base.cc:1244] [3079953]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[1]\n[INFO] HCCL(3079954,python3):2025-11-20-11:56:37.300.000 [op_base.cc:1244] [3079954]Entry-HcclCommInitRootInfoInner:ranks[4], rank[3], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(3079955,python3):2025-11-20-11:59:56.716.583 [op_base.cc:1244] [3079955]Entry-HcclCommInitRootInfoInner:ranks[4], rank[4], rootinfo: host ip[192.168.2.11] port[60000] nicDeploy[1] identifier[192.168.2.11%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.ic.ei0015.202/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-c\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"1\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"2\"}]}, {\"server_id\": \"node-d\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"3\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"4\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0015.202/configs/env.dump": "HCCL_CONNECT_TIMEOUT=120\n",
+   "/data/evidence/fault.ic.ei0015.202/process_log/debug/plog/plog-17170_1763663920.log": "[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:459] [3079952][InitGroupStage][RanktableDetect]topo exchange agent get socket timeout! timeout[120 s]\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:433] [3079952]current rank connect to server timeout, maybe due to following reasons:\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:435] [3079952]1. local host ip is [192.168.1.10], server host ip and port is [192.168.2.11:60000], Please check the network connectivity. If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to specify ifname and server port.\n[ERROR] HCCL(3079952,python3):2025-11-20-11:58:37.300.000 [topoinfo_exchange_agent.cc:440] [3079952]2. Check whether any other exceptions have occurred on server[192.168.2.11] or whether the time difference between the execution of hcom on ranks exceeds the timeout threshold.\n",
+   "/data/evidence/fault.ic.ei0015.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"4\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.time_gap",
+    "path": "/data/evidence/fault.ic.ei0015.202/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "per-rank communicator init issuance times"
+   },
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.ic.ei0015.202/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable maps device IPs to ranks"
+   },
+   {
+    "id": "ev.config.connect_timeout",
+    "path": "/data/evidence/fault.ic.ei0015.202/configs/env.dump",
+    "kind": "config",
+    "description": "connect timeout budget"
+   },
+   {
+    "id": "ev.rank1.ei0015",
+    "path": "/data/evidence/fault.ic.ei0015.202/process_log/debug/plog/plog-17170_1763663920.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-1"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0015.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0015.202",
+    "stdout": "rank-1 connect-timeout\nrank-2 connect-timeout\nrank-3 connect-timeout\nrank-4 late\n"
+   }
+  ],
+  "competing_causes": [
+   "network_unreachable",
+   "peer_process_exit"
+  ],
+  "distinguishing_observables": [
+   "per-rank init issuance timestamps",
+   "configured connect timeout"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "network_unreachable"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.ei0015"
+   ],
+   "causal_summary": "network to rank-4 is unreachable",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0015.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0015.203",
+  "family": "build-handshake",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "one rank cannot reach the root server during communicator build",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.link_down",
+     "domain": "D6",
+     "component": "host-network",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/hccl docs/zh/user_guide/fault_diagnosis/rank_server_socket_timeout_EI0015.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "server_connect_timeout",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 448,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "auto timeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.link_down"
+   ],
+   "removed_artifacts": [
+    "link-down-diagnostic-rank-3"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.entry.all_issued",
+     "kind": "timing_signal",
+     "target": "rank-3",
+     "expected": "all ranks issued init in time"
+    },
+    {
+     "id": "ev.nic.both_correct",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "ifname config matches host interfaces on both ends"
+    },
+    {
+     "id": "ev.probe.port_unreachable",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "tcp probe to server port fails while endpoints are healthy"
+    },
+    {
+     "id": "ev.rank3.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-3",
+     "expected": "EI0015 connect server timeout"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "link-down-diagnostic-rank-3": "rank-3 path diagnostic: local eth0 UP and peer 192.168.1.10 ssh reachable,\nbut port 60000 unreachable (3 retries, no response); the intermediate link\nto the server port is down while both endpoints stay healthy\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "network_unreachable"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "server port unreachable from rank-3 while both endpoints are healthy and correctly configured",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0015.203/process_log/run/entry-times.log": "[INFO] HCCL(7988,python3):2025-03-19-04:13:58.100.000 [op_base_host.cc:814] [7988]Entry-HcclGetRootInfo:rootInfo[0xaaaab3c2d1e0], deviceLogicId[0]\n[INFO] HCCL(7988,python3):2025-03-19-04:14:00.100.000 [op_base.cc:1244] [7988]Entry-HcclCommInitRootInfoInner:ranks[4], rank[1], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(7989,python3):2025-03-19-04:14:01.100.000 [op_base.cc:1244] [7989]Entry-HcclCommInitRootInfoInner:ranks[4], rank[2], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[1]\n[INFO] HCCL(7990,python3):2025-03-19-04:14:02.100.000 [op_base.cc:1244] [7990]Entry-HcclCommInitRootInfoInner:ranks[4], rank[3], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[0]\n[INFO] HCCL(7991,python3):2025-03-19-04:14:03.100.000 [op_base.cc:1244] [7991]Entry-HcclCommInitRootInfoInner:ranks[4], rank[4], rootinfo: host ip[192.168.1.10] port[60000] nicDeploy[1] identifier[192.168.1.10%eth0_60000_0_1763610996711234], deviceLogicId[1]\n",
+   "/data/evidence/fault.ic.ei0015.203/configs/nic-config.log": "rank-1 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\nrank-2 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\nrank-3 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\nrank-4 HCCL_SOCKET_IFNAME=eth0 (present: eth0 lo)\n",
+   "/data/evidence/fault.ic.ei0015.203/configs/probe.log": "tcp probe 192.168.1.10:60000 from rank-3: timeout (3 retries)\ntcp probe 192.168.1.10:22 from rank-3: ok\nlocal eth0 state: UP\n",
+   "/data/evidence/fault.ic.ei0015.203/process_log/debug/plog/plog-17383_1763618367.log": "[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:459] [7990][InitGroupStage][RanktableDetect]topo exchange agent get socket timeout! timeout[120 s]\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:433] [7990]current rank connect to server timeout, maybe due to following reasons:\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:435] [7990]1. local host ip is [192.168.2.10], server host ip and port is [192.168.1.10:60000], Please check the network connectivity. If it is not connected, modify the network configuration or use HCCL_SOCKET_IFNAME and HCCL_IF_BASE_PORT to specify ifname and server port.\n[ERROR] HCCL(7990,python3):2025-03-19-04:16:13.978.979 [topoinfo_exchange_agent.cc:440] [7990]2. Check whether any other exceptions have occurred on server[192.168.1.10] or whether the time difference between the execution of hcom on ranks exceeds the timeout threshold.\n",
+   "/data/evidence/fault.ic.ei0015.203/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.entry.all_issued",
+    "path": "/data/evidence/fault.ic.ei0015.203/process_log/run/entry-times.log",
+    "kind": "timing_signal",
+    "description": "init issued on all ranks within seconds"
+   },
+   {
+    "id": "ev.nic.both_correct",
+    "path": "/data/evidence/fault.ic.ei0015.203/configs/nic-config.log",
+    "kind": "config",
+    "description": "ifname configuration on both endpoints"
+   },
+   {
+    "id": "ev.probe.port_unreachable",
+    "path": "/data/evidence/fault.ic.ei0015.203/configs/probe.log",
+    "kind": "state_record",
+    "description": "connectivity probe record"
+   },
+   {
+    "id": "ev.rank3.ei0015",
+    "path": "/data/evidence/fault.ic.ei0015.203/process_log/debug/plog/plog-17383_1763618367.log",
+    "kind": "timing_signal",
+    "description": "EI0015 on rank-3"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0015.203/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0015.203",
+    "stdout": "rank-1 waiting\nrank-2 waiting\nrank-3 connect-timeout\nrank-4 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "host_nic_misconfig",
+   "slow_node"
+  ],
+  "distinguishing_observables": [
+   "ifname configuration vs host interfaces",
+   "port-level reachability probe"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_nic_misconfig"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.ei0015"
+   ],
+   "causal_summary": "rank-3 selected the wrong host NIC",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0015.203",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

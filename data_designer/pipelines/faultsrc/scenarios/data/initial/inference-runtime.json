@@ -1,0 +1,1389 @@
+[
+ {
+  "scenario_id": "fault.mindie.flow.004",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-0 prefill returns HTTP 424 while an equivalent rank-1 request enqueues successfully",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.infer_instance_admission",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 51,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "Status status = GetInferInstance()->Process(request);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "infer_enqueue_rejected",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 52,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (!status.IsOk()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.infer_instance_admission"
+   ],
+   "removed_artifacts": [
+    "rank-0-infer-admission-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.enqueue.error",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "endpoint logs Failed to enqueue inferRequest with INVALID_ARG and responds 424"
+    },
+    {
+     "id": "ev.mindie.enqueue.ingress",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "prefill parse accepted the body but infer enqueue was rejected"
+    },
+    {
+     "id": "ev.mindie.peer.enqueued",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "a peer request enqueues successfully on the same instance"
+    }
+   ],
+   "absence_signals": [
+    "no-callback-timeout"
+   ],
+   "removed_content": {
+    "rank-0-infer-admission-ledger": "rank-0 infer instance admission ledger:\ninstance max_batch_token_budget=8192; req-2041 prompt_tokens=12288\nGetInferInstance()->Process(request) returns INVALID_ARG before any callback registration\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_infer_enqueue_rejected"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the rank-0 request exceeds the infer instance admission token budget; GetInferInstance()->Process returns INVALID_ARG and the handler responds 424 before callback registration",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.004/configs/prefill-enqueue.log": "[2026-03-24 11:02:07.412] rank-0 prefill requestId=req-2041\nFailed to enqueue inferRequest. INVALID_ARG: request token budget exceeds instance admission limit\nhttp_status=424 FailedDependency\n",
+   "/data/evidence/fault.mindie.flow.004/pymotor_vllm_log/prefill-ingress.json": "{\"rank\":\"rank-0\",\"stage\":\"prefill-ingress\",\"handler\":\"SingleLLMPrefillReqHandler.Process\",\"ordered_json_accept\":true,\"infer_enqueue\":\"rejected\",\"status_code\":\"INVALID_ARG\"}\n",
+   "/data/evidence/fault.mindie.flow.004/configs/peer-enqueue.log": "[2026-03-24 11:02:08.104] rank-1 prefill requestId=req-2042\ninfer_enqueue=ok\n",
+   "/data/evidence/fault.mindie.flow.004/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.enqueue.error",
+    "path": "/data/evidence/fault.mindie.flow.004/configs/prefill-enqueue.log",
+    "kind": "error_report",
+    "description": "infer enqueue rejection with INVALID_ARG and 424"
+   },
+   {
+    "id": "ev.mindie.enqueue.ingress",
+    "path": "/data/evidence/fault.mindie.flow.004/pymotor_vllm_log/prefill-ingress.json",
+    "kind": "state_record",
+    "description": "parse accepted, enqueue rejected"
+   },
+   {
+    "id": "ev.mindie.peer.enqueued",
+    "path": "/data/evidence/fault.mindie.flow.004/configs/peer-enqueue.log",
+    "kind": "log_record",
+    "description": "peer request enqueues successfully"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no callback timeout",
+    "target": "rank-0",
+    "expected": "no callback timeout"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.004/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.004",
+    "stdout": "rank-0 prefill infer enqueue rejected (424)\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_request_json_invalid",
+   "prefill_response_callback_timeout"
+  ],
+  "distinguishing_observables": [
+   "prefill body acceptance",
+   "enqueue status code and message",
+   "absence of any callback wait"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_request_json_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.enqueue.ingress"
+   ],
+   "causal_summary": "the prefill body failed JSON parsing at the lifecycle entry",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.005",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 prefill request does not reach decode execution although the grpc channel is healthy",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.decode_param_check",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+      "line": 84,
+      "function": "DecodeRequestSender::SendDecodeRequestMsg",
+      "ref": "",
+      "expected_text": "if (!response.isvaliddecodeparameters()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "decode_dispatch_failed",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+      "line": 84,
+      "function": "DecodeRequestSender::SendDecodeRequestMsg",
+      "ref": "",
+      "expected_text": "if (!response.isvaliddecodeparameters()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.decode_param_check"
+   ],
+   "removed_artifacts": [
+    "rank-2-decode-check-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.dispatch.check",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "Decode node check para failed with a decode-side rejection message"
+    },
+    {
+     "id": "ev.mindie.dispatch.channel",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "grpc transport is healthy, enqueue succeeded, and callback wait was entered before decode dispatch"
+    },
+    {
+     "id": "ev.mindie.peer.dispatched",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "a peer dispatch is accepted by the same decode node"
+    }
+   ],
+   "absence_signals": [
+    "no-grpc-transport-error"
+   ],
+   "removed_content": {
+    "rank-2-decode-check-ledger": "rank-2 decode parameter check ledger:\ndecode node rejects DecodeParameters: kv cache block layout mismatch\nprefill block_size=128 vs decode instance block_size=256\nresponse.isvaliddecodeparameters=false; errormessage preserved here\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_decode_dispatch_failed"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "the decode node rejects the rank-2 DecodeParameters on a kv block layout mismatch; SendDecodeRequestMsg fails at the isvaliddecodeparameters check while the grpc channel stays healthy",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.005/configs/decode-dispatch.log": "[2026-03-24 11:10:33.907] rank-2 P sending decode request to D node 10.20.0.8:9003, requestId: req-2077\nDecode node check para failed because kv block layout mismatch (block_size=128 vs decode block_size=256)\n",
+   "/data/evidence/fault.mindie.flow.005/configs/decode-channel.json": "{\"rank\":\"rank-2\",\"stage\":\"decode-channel\",\"grpc_status\":\"OK\",\"wait_for_ready\":\"satisfied\",\"stub\":\"initialized\",\"infer_enqueue\":\"ok\",\"callback_wait_entered\":true,\"response_callback\":\"PUBLISH_KV_COMPLETE\",\"decode_dispatch_inside_callback\":true}\n",
+   "/data/evidence/fault.mindie.flow.005/pymotor_vllm_log/peer-dispatch.log": "[2026-03-24 11:10:34.551] rank-3 P send request to D success, requestId: req-2078\n",
+   "/data/evidence/fault.mindie.flow.005/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.dispatch.check",
+    "path": "/data/evidence/fault.mindie.flow.005/configs/decode-dispatch.log",
+    "kind": "error_report",
+    "description": "decode-side parameter check rejection"
+   },
+   {
+    "id": "ev.mindie.dispatch.channel",
+    "path": "/data/evidence/fault.mindie.flow.005/configs/decode-channel.json",
+    "kind": "state_record",
+    "description": "healthy grpc channel, enqueue ok, callback wait entered before PUBLISH_KV_COMPLETE decode dispatch"
+   },
+   {
+    "id": "ev.mindie.peer.dispatched",
+    "path": "/data/evidence/fault.mindie.flow.005/pymotor_vllm_log/peer-dispatch.log",
+    "kind": "log_record",
+    "description": "peer dispatch accepted by the same decode node"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no grpc transport error",
+    "target": "rank-2",
+    "expected": "no grpc transport error"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.005/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.005",
+    "stdout": "rank-2 decode dispatch rejected by decode node parameter check\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_response_callback_timeout",
+   "prefill_infer_enqueue_rejected"
+  ],
+  "distinguishing_observables": [
+   "grpc transport status vs decode-side CHECK_ERROR message",
+   "infer enqueue state",
+   "peer dispatch acceptance on the same decode node"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_response_callback_timeout"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.dispatch.channel"
+   ],
+   "causal_summary": "the response callback expired while waiting for the decode node",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.201",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 prefill rejects a request at the lifecycle entry",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.prefill_json_parse",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 98,
+      "function": "SingleLLMPrefillReqHandler::GetContextJsonBody",
+      "ref": "",
+      "expected_text": "if (!OrderedJson::accept(converted)) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "prefill_json_rejected",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 98,
+      "function": "SingleLLMPrefillReqHandler::GetContextJsonBody",
+      "ref": "",
+      "expected_text": "if (!OrderedJson::accept(converted)) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.prefill_json_parse"
+   ],
+   "removed_artifacts": [
+    "rank-1-malformed-prefill-body"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.prefill.parse",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "the prefill body fails OrderedJson::accept with JSON_PARSE_ERROR"
+    },
+    {
+     "id": "ev.mindie.prefill.ingress",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "the parse rejection occurs before infer enqueue"
+    },
+    {
+     "id": "ev.mindie.peer.parsed",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "a peer request passes the same prefill parse boundary"
+    }
+   ],
+   "absence_signals": [
+    "no-callback-timeout",
+    "no-decode-dispatch-attempt"
+   ],
+   "removed_content": {
+    "rank-1-malformed-prefill-body": "rank-1 malformed prefill body preserved by the removal operator: the bytes fail OrderedJson::accept and rank-1 never enqueues inference"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_request_json_invalid"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 sends a malformed prefill request body; OrderedJson::accept fails and the handler returns before inference is enqueued",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/prefill-request.log": "[2026-03-24 10:00:00.000] rank-1 prefill callback_id=cb-100\nConvert string to json object exception. CallbackId is cb-100\nerror=JSON_PARSE_ERROR body=\"{\\\"inputs\\\":[101,102 conversational\"\n",
+   "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/prefill-ingress.json": "{\"rank\":\"rank-1\",\"stage\":\"prefill-ingress\",\"handler\":\"SingleLLMPrefillReqHandler.GetContextJsonBody\",\"ordered_json_accept\":false,\"infer_enqueue\":\"not_reached\"}\n",
+   "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/peer-request.log": "[2026-03-24 10:00:01.000] rank-2 prefill callback_id=cb-101\nOrderedJson::accept=true\ninfer_enqueue=ok\n",
+   "/data/evidence/fault.mindie.flow.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.prefill.parse",
+    "path": "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/prefill-request.log",
+    "kind": "error_report",
+    "description": "prefill JSON parse failure"
+   },
+   {
+    "id": "ev.mindie.prefill.ingress",
+    "path": "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/prefill-ingress.json",
+    "kind": "state_record",
+    "description": "prefill parse and enqueue state"
+   },
+   {
+    "id": "ev.mindie.peer.parsed",
+    "path": "/data/evidence/fault.mindie.flow.201/pymotor_vllm_log/peer-request.log",
+    "kind": "log_record",
+    "description": "peer request parsing succeeds"
+   },
+   {
+    "id": "ev.mindie.downstream.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no callback wait or decode dispatch is attempted",
+    "target": "rank-1",
+    "expected": "no callback wait or decode dispatch is attempted"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.201",
+    "stdout": "rank-1 prefill request rejected by JSON parsing\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_response_callback_timeout",
+   "prefill_decode_dispatch_failed"
+  ],
+  "distinguishing_observables": [
+   "raw prefill body acceptance",
+   "JSON parse error code",
+   "infer enqueue state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_decode_dispatch_failed"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.prefill.ingress"
+   ],
+   "causal_summary": "the prefill node forwarded a decode request that expired at the receiver",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.202",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-2 prefill request does not complete and no response is returned before the request lifecycle stops",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.prefill_callback_wait",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 70,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (res == boost::cv_status::timeout) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "response_wait_expired",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 70,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (res == boost::cv_status::timeout) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.prefill_callback_wait"
+   ],
+   "removed_artifacts": [
+    "rank-2-expired-response-callback"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.prefill.enqueued",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "the prefill request is accepted and enqueued successfully"
+    },
+    {
+     "id": "ev.mindie.callback.wait",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "the response wait exceeds tokenTimeout and the timeout branch runs"
+    },
+    {
+     "id": "ev.mindie.peer.callback",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "a peer receives its response callback before the timeout"
+    }
+   ],
+   "absence_signals": [
+    "no-json-parse-error",
+    "no-decode-dispatch-error"
+   ],
+   "removed_content": {
+    "rank-2-expired-response-callback": "rank-2 response-callback record: the request enqueues, rank-2 waits 3012ms against a 3000ms tokenTimeout, and the timeout branch issues ControlRequest_STOP"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_response_callback_timeout"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "rank-2 enqueues prefill successfully, but the synchronous response callback does not arrive before tokenTimeout and the wait expires",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/prefill-runtime.log": "[2026-03-24 10:10:00.000] rank-2 prefill request_id=req-200\nSetBackManagerCallBack invoked=true\nGetInferInstance()->Process status=OK\nCall response callback timeout! requestId: req-200\n",
+   "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/callback-wait.json": "{\"rank\":\"rank-2\",\"request_id\":\"req-200\",\"wait_status\":\"timed_out\",\"token_timeout_ms\":3000,\"elapsed_ms\":3012,\"timeout_action\":\"ControlRequest_STOP\"}\n",
+   "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/peer-callback.log": "[2026-03-24 10:10:01.000] rank-1 request_id=req-201\ninfer_enqueue=OK response_callback=delivered before_timeout=true\n",
+   "/data/evidence/fault.mindie.flow.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.prefill.enqueued",
+    "path": "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/prefill-runtime.log",
+    "kind": "log_record",
+    "description": "prefill enqueue succeeds before the timed wait"
+   },
+   {
+    "id": "ev.mindie.callback.wait",
+    "path": "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/callback-wait.json",
+    "kind": "state_record",
+    "description": "response callback wait and timeout action"
+   },
+   {
+    "id": "ev.mindie.peer.callback",
+    "path": "/data/evidence/fault.mindie.flow.202/pymotor_vllm_log/peer-callback.log",
+    "kind": "log_record",
+    "description": "peer callback succeeds"
+   },
+   {
+    "id": "ev.mindie.request.parse.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no JSON parse error and no decode dispatch error",
+    "target": "rank-2",
+    "expected": "no JSON parse error and no decode dispatch error"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.202",
+    "stdout": "rank-2 prefill response callback wait expired\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_request_json_invalid",
+   "prefill_infer_enqueue_rejected"
+  ],
+  "distinguishing_observables": [
+   "infer enqueue status",
+   "response callback wait duration",
+   "timeout action"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_request_json_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.callback.wait"
+   ],
+   "causal_summary": "the prefill body was rejected before the request could be enqueued",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.203",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 prefill stalls after preparing its decode request",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.decode_grpc_dispatch",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+      "line": 75,
+      "function": "DecodeRequestSender::SendDecodeRequestMsg",
+      "ref": "",
+      "expected_text": "if (!status.ok()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "decode_dispatch_failed",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/grpc_wrapper/dmi_msg_sender.cpp",
+      "line": 75,
+      "function": "DecodeRequestSender::SendDecodeRequestMsg",
+      "ref": "",
+      "expected_text": "if (!status.ok()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.decode_grpc_dispatch"
+   ],
+   "removed_artifacts": [
+    "rank-3-deadline-exceeded-dispatch"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.dispatch.state",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "prefill execution succeeds, then decode dispatch fails with DEADLINE_EXCEEDED"
+    },
+    {
+     "id": "ev.mindie.callback.before_dispatch",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "prefill response callback completed within timeout, ruling out callback timeout"
+    },
+    {
+     "id": "ev.mindie.dispatch.grpc",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "SendDecodeRequestMsg receives DEADLINE_EXCEEDED"
+    },
+    {
+     "id": "ev.mindie.peer.dispatch",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "a peer decode receiver returns a valid response before the deadline"
+    }
+   ],
+   "absence_signals": [
+    "no-json-parse-error"
+   ],
+   "removed_content": {
+    "rank-3-deadline-exceeded-dispatch": "rank-3 dispatch record: prefill execution succeeds, but the prefill-to-decode gRPC call to 10.20.0.8:1025 returns DEADLINE_EXCEEDED and rank-3 sends no decode response"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_decode_dispatch_failed"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 completes prefill, but its prefill-to-decode gRPC dispatch returns DEADLINE_EXCEEDED and no decode response is produced",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/dispatch-state.json": "{\"rank\":\"rank-3\",\"request_id\":\"req-300\",\"prefill_enqueue\":\"OK\",\"prefill_execution\":\"OK\",\"decode_dispatch_after_callback\":true,\"decode_receiver\":\"10.20.0.8:1025\",\"grpc_wait_for_ready\":true,\"grpc_status\":\"DEADLINE_EXCEEDED\",\"decode_response_produced\":false}\n",
+   "/data/evidence/fault.mindie.flow.203/dl_log/noded/noded-1763633816.log": "[2026-03-24 10:20:00.000] rank-3 prefill request_id=req-300\nreceiverAddr=10.20.0.8:1025 DECODE_TIME_OUT=30000\nFailed to send decode request msg because[4] Deadline Exceeded receiverAddr is 10.20.0.8:1025. RequestId is req-300\n",
+   "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/peer-dispatch.log": "[2026-03-24 10:20:01.000] rank-2 request_id=req-301\nreceiverAddr=10.20.0.7:1025 grpc_status=OK decode_response_parameters_valid=true\n",
+   "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/callback-dispatch.json": "{\"rank\":\"rank-3\",\"request_id\":\"req-300\",\"callback_wait_entered\":true,\"response_callback\":\"delivered_within_timeout\",\"callback_elapsed_ms\":2450,\"token_timeout_ms\":30000,\"callback_timed_out\":false,\"decode_dispatch_after_callback\":true}\n",
+   "/data/evidence/fault.mindie.flow.203/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.dispatch.state",
+    "path": "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/dispatch-state.json",
+    "kind": "state_record",
+    "description": "aggregate prefill-to-decode dispatch state with decode gRPC DEADLINE_EXCEEDED"
+   },
+   {
+    "id": "ev.mindie.dispatch.grpc",
+    "path": "/data/evidence/fault.mindie.flow.203/dl_log/noded/noded-1763633816.log",
+    "kind": "error_report",
+    "description": "decode dispatch gRPC DEADLINE_EXCEEDED to receiver 10.20.0.8:1025"
+   },
+   {
+    "id": "ev.mindie.peer.dispatch",
+    "path": "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/peer-dispatch.log",
+    "kind": "log_record",
+    "description": "peer decode dispatch succeeds"
+   },
+   {
+    "id": "ev.mindie.callback.before_dispatch",
+    "path": "/data/evidence/fault.mindie.flow.203/pymotor_vllm_log/callback-dispatch.json",
+    "kind": "state_record",
+    "description": "prefill response callback delivered within timeout before decode dispatch"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.203/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.203",
+    "stdout": "rank-3 prefill-to-decode dispatch exceeded its deadline\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_request_json_invalid",
+   "prefill_response_callback_timeout"
+  ],
+  "distinguishing_observables": [
+   "prefill execution result",
+   "gRPC status and receiver address",
+   "decode response validity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_response_callback_timeout"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.dispatch.state"
+   ],
+   "causal_summary": "the prefill response callback did not arrive before tokenTimeout",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow.203",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.204",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-1 prefill returns HTTP 424 while an equivalent rank-2 request enqueues successfully",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.infer_instance_admission",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 51,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "Status status = GetInferInstance()->Process(request);",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "infer_enqueue_rejected",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 52,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (!status.IsOk()) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.infer_instance_admission"
+   ],
+   "removed_artifacts": [
+    "rank-1-infer-admission-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.enqueue.error",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "endpoint logs Failed to enqueue inferRequest with INVALID_ARG and responds 424"
+    },
+    {
+     "id": "ev.mindie.enqueue.ingress",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "prefill parse accepted the body but infer enqueue was rejected"
+    },
+    {
+     "id": "ev.mindie.peer.enqueued",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "a peer request enqueues successfully on the same instance"
+    }
+   ],
+   "absence_signals": [
+    "no-callback-timeout"
+   ],
+   "removed_content": {
+    "rank-1-infer-admission-ledger": "rank-1 infer instance admission ledger:\ninstance max_batch_token_budget=8192; req-2041 prompt_tokens=12288\nGetInferInstance()->Process(request) returns INVALID_ARG before any callback registration\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_infer_enqueue_rejected"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "the rank-1 request exceeds the infer instance admission token budget; GetInferInstance()->Process returns INVALID_ARG and the handler responds 424 before callback registration",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.204/configs/prefill-enqueue.log": "[2026-03-24 11:02:07.412] rank-1 prefill requestId=req-2041\nFailed to enqueue inferRequest. INVALID_ARG: request token budget exceeds instance admission limit\nhttp_status=424 FailedDependency\n",
+   "/data/evidence/fault.mindie.flow.204/pymotor_vllm_log/prefill-ingress.json": "{\"rank\":\"rank-1\",\"stage\":\"prefill-ingress\",\"handler\":\"SingleLLMPrefillReqHandler.Process\",\"ordered_json_accept\":true,\"infer_enqueue\":\"rejected\",\"status_code\":\"INVALID_ARG\"}\n",
+   "/data/evidence/fault.mindie.flow.204/configs/peer-enqueue.log": "[2026-03-24 11:02:08.104] rank-2 prefill requestId=req-2042\ninfer_enqueue=ok\n",
+   "/data/evidence/fault.mindie.flow.204/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.enqueue.error",
+    "path": "/data/evidence/fault.mindie.flow.204/configs/prefill-enqueue.log",
+    "kind": "error_report",
+    "description": "infer enqueue rejection with INVALID_ARG and 424"
+   },
+   {
+    "id": "ev.mindie.enqueue.ingress",
+    "path": "/data/evidence/fault.mindie.flow.204/pymotor_vllm_log/prefill-ingress.json",
+    "kind": "state_record",
+    "description": "parse accepted, enqueue rejected"
+   },
+   {
+    "id": "ev.mindie.peer.enqueued",
+    "path": "/data/evidence/fault.mindie.flow.204/configs/peer-enqueue.log",
+    "kind": "log_record",
+    "description": "peer request enqueues successfully"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no callback timeout",
+    "target": "rank-1",
+    "expected": "no callback timeout"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.204/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.204",
+    "stdout": "rank-1 prefill HTTP 424 | rank-2 prefill HTTP 200\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_request_json_invalid",
+   "prefill_response_callback_timeout"
+  ],
+  "distinguishing_observables": [
+   "prefill body acceptance",
+   "enqueue status code and message",
+   "absence of any callback wait"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_request_json_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.enqueue.ingress"
+   ],
+   "causal_summary": "the prefill body failed JSON parsing at the lifecycle entry",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow.204",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.mindie.flow.205",
+  "family": "inference-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "mindie.request.lifecycle"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 prefill request does not complete and no response is returned before the request lifecycle stops",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.prefill_callback_wait",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 70,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (res == boost::cv_status::timeout) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "response_wait_expired",
+     "domain": "D2",
+     "component": "MindIE-LLM",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "MindIE-LLM",
+      "file": "src/server/endpoint/single_llm_req_handler/single_llm_prefill_req_handler.cpp",
+      "line": 70,
+      "function": "SingleLLMPrefillReqHandler::Process",
+      "ref": "",
+      "expected_text": "if (res == boost::cv_status::timeout) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "mindie.request.lifecycle",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.prefill_callback_wait"
+   ],
+   "removed_artifacts": [
+    "rank-3-expired-response-callback"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.mindie.prefill.enqueued",
+     "kind": "log_record",
+     "target": "rank-3",
+     "expected": "the prefill request is accepted and enqueued successfully"
+    },
+    {
+     "id": "ev.mindie.callback.wait",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "the response wait exceeds tokenTimeout and the timeout branch runs"
+    },
+    {
+     "id": "ev.mindie.peer.callback",
+     "kind": "log_record",
+     "target": "rank-2",
+     "expected": "a peer receives its response callback before the timeout"
+    }
+   ],
+   "absence_signals": [
+    "no-json-parse-error",
+    "no-decode-dispatch-error"
+   ],
+   "removed_content": {
+    "rank-3-expired-response-callback": "rank-3 response-callback record: the request enqueues, rank-3 waits 3012ms against a 3000ms tokenTimeout, and the timeout branch issues ControlRequest_STOP"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "prefill_response_callback_timeout"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 enqueues prefill successfully, but the synchronous response callback does not arrive before tokenTimeout and the wait expires",
+  "evidence_files": {
+   "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/prefill-runtime.log": "[2026-03-24 10:10:00.000] rank-3 prefill request_id=req-200\nSetBackManagerCallBack invoked=true\nGetInferInstance()->Process status=OK\nCall response callback timeout! requestId: req-200\n",
+   "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/callback-wait.json": "{\"rank\":\"rank-3\",\"request_id\":\"req-200\",\"wait_status\":\"timed_out\",\"token_timeout_ms\":3000,\"elapsed_ms\":3012,\"timeout_action\":\"ControlRequest_STOP\"}\n",
+   "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/peer-callback.log": "[2026-03-24 10:10:01.000] rank-2 request_id=req-201\ninfer_enqueue=OK response_callback=delivered before_timeout=true\n",
+   "/data/evidence/fault.mindie.flow.205/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.mindie.prefill.enqueued",
+    "path": "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/prefill-runtime.log",
+    "kind": "log_record",
+    "description": "prefill enqueue succeeds before the timed wait"
+   },
+   {
+    "id": "ev.mindie.callback.wait",
+    "path": "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/callback-wait.json",
+    "kind": "state_record",
+    "description": "response callback wait and timeout action"
+   },
+   {
+    "id": "ev.mindie.peer.callback",
+    "path": "/data/evidence/fault.mindie.flow.205/pymotor_vllm_log/peer-callback.log",
+    "kind": "log_record",
+    "description": "peer callback succeeds"
+   },
+   {
+    "id": "ev.mindie.request.parse.absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no JSON parse error and no decode dispatch error",
+    "target": "rank-3",
+    "expected": "no JSON parse error and no decode dispatch error"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.mindie.flow.205/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.mindie.flow.205",
+    "stdout": "rank-3 prefill response callback wait expired\n"
+   }
+  ],
+  "competing_causes": [
+   "prefill_request_json_invalid",
+   "prefill_infer_enqueue_rejected"
+  ],
+  "distinguishing_observables": [
+   "infer enqueue status",
+   "response callback wait duration",
+   "timeout action"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "prefill_request_json_invalid"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D2"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.mindie.callback.wait"
+   ],
+   "causal_summary": "the prefill body was rejected before the request could be enqueued",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.mindie.flow.205",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

@@ -1,0 +1,90 @@
+{
+  "repos": {
+    "Ascend/pytorch": {
+      "commit": "d968fdf48343906ecc14065b153f557f53825439",
+      "license": "BSD-3-Clause",
+      "url": "https://gitcode.com/Ascend/pytorch"
+    },
+    "MindIE-LLM": {
+      "commit": "ec48dcdccefa0fb0d8b48f6d967edd76aeea58c8",
+      "license": "MulanPSL-2.0",
+      "url": "https://gitcode.com/Ascend/MindIE-LLM"
+    },
+    "MindSpeed-RL": {
+      "commit": "adb494ad777ef4314bca717b56983feb67a41ea4",
+      "license": "MIT",
+      "url": "https://gitcode.com/Ascend/MindSpeed-RL"
+    },
+    "ascend-device-plugin": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "ascend-docker-runtime": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "ascend-for-volcano": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "ascend-operator": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "cann/driver": {
+      "commit": "5e01f20effd15433bfcb6d59353f43ca4e708b7d",
+      "license": "CANN Open Software License Agreement Version 2.0 OR GPL-2.0 (dual, see LICENSES/)",
+      "url": "https://gitcode.com/cann/driver"
+    },
+    "cann/hccl": {
+      "commit": "ff0df24fff49766524344812703b4fdf249a48ea",
+      "license": "CANN Open Software License Agreement Version 2.0",
+      "url": "https://gitcode.com/cann/hccl"
+    },
+    "cann/hcomm": {
+      "commit": "c28c798a928c72b1ef3c327e8a0734573c2d282d",
+      "license": "CANN Open Software License Agreement Version 2.0",
+      "url": "https://gitcode.com/cann/hcomm"
+    },
+    "cann/ops-nn": {
+      "commit": "d07537b8c8b9ec16c34a89ae5e122bda34e1e212",
+      "license": "CANN Open Software License Agreement Version 2.0",
+      "url": "https://gitcode.com/cann/ops-nn"
+    },
+    "cann/runtime": {
+      "commit": "a61c61a5ce740ff164e04fd0dca952e24b9dade2",
+      "license": "CANN Open Software License Agreement Version 2.0",
+      "url": "https://gitcode.com/cann/runtime"
+    },
+    "clusterd": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "noded": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "npu-exporter": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "taskd": {
+      "commit": "97641a5566914158b9c0eb227c05a223d275e68d",
+      "license": "Apache-2.0",
+      "url": "https://gitee.com/ascend/mind-cluster"
+    },
+    "volcano-sh/volcano": {
+      "commit": "2006640ed881e632119eedb9d3fac82819402301",
+      "license": "Apache-2.0",
+      "url": "https://github.com/volcano-sh/volcano"
+    }
+  },
+  "schemaVersion": 1
+}
