@@ -1,0 +1,1974 @@
+[
+ {
+  "scenario_id": "fault.driver.el0021.001",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0020"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device open fails with EL0020 on rank-6 while rank-5 is running on device-5 and device-6 stays idle",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.share_disabled",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/driver docs/zh/Ascend_910B_DCMI_API/Ascend_910B_DCMI_API/dcmi_get_device_share_enable.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-6",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "device_open_busy",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/pbl/uda/uda_user_kernel_api.c",
+      "line": 124,
+      "function": "uda_dev_access",
+      "ref": "",
+      "expected_text": "ret = DRV_ERROR_RESOURCE_OCCUPIED;",
+      "expected_guard": ""
+     },
+     "rank": "rank-6",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0020",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.share_disabled"
+   ],
+   "removed_artifacts": [
+    "rank-device-assignment-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank6.el0020",
+     "kind": "error_report",
+     "target": "rank-6",
+     "expected": "EL0020 device occupied on device-5 at rank-6 device open"
+    },
+    {
+     "id": "ev.rank6.bindings",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "device-5 bound by job-worker-5 (rank-5) and job-worker-6 (rank-6), both running"
+    },
+    {
+     "id": "ev.rank6.device6_idle",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "device-6 has no bound container and no traffic"
+    },
+    {
+     "id": "ev.rank6.launch_env",
+     "kind": "config",
+     "target": "rank-6",
+    "expected": "job-worker-5 and job-worker-6 launch envs both carry ASCEND_DEVICE_ID=5"
+   },
+   {
+    "id": "ev.rank6.share_disabled",
+    "kind": "config",
+    "target": "rank-6",
+    "expected": "device-5 share enable_flag=0 on node-a"
+    },
+    {
+     "id": "ev.rank6.proc_alive",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "both holding processes alive, host_process_status normal"
+    }
+   ],
+   "absence_signals": [
+    "no-ownerdead-record"
+   ],
+   "removed_content": {
+    "rank-device-assignment-ledger": "node-a device sharing ledger:\njob plan places rank-5 and rank-6 on device-5 and requests multi-container sharing;\ndevice-5 retains enable_flag=0, so rank-6's second container is rejected with EL0020\nwhile both processes remain alive and no EOWNERDEAD state exists\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_share_not_enabled"
+   ],
+   "targets": [
+    "rank-6"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-6/process"
+   ]
+  },
+  "causal_summary": "device-5 has sharing disabled; rank-6 opens the device already held by the live rank-5 container and is rejected with EL0020 while device-6 stays idle",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0021.001/process_log/debug/plog/plog-17695_1763674810.log": "[ERROR] DRIVER(27506,python3):2026-04-07-09:14:22.410.118 [uda_user_kernel_api.c:97][27506]Device 5 is occupied by multiple containers. ret=87 (EL0020)\n",
+   "/data/evidence/fault.driver.el0021.001/topology/container-bindings.txt": "device-5 bindings (node-a):\ncontainer job-worker-5 (pid 27501, rank-5) running\ncontainer job-worker-6 (pid 27506, rank-6) running\n",
+   "/data/evidence/fault.driver.el0021.001/configs/device-usage.txt": "device-5 (node-a): in_use_count=1, aicore_util=61%\ndevice-6 (node-a): no bound container, aicore_util=0%\n",
+   "/data/evidence/fault.driver.el0021.001/configs/rank-6-launch-env.txt": "job-worker-5 launch environment (node-a):\nRANK_ID=5\nASCEND_DEVICE_ID=5\njob-worker-6 launch environment (node-a):\nRANK_ID=6\nASCEND_DEVICE_ID=5\n",
+   "/data/evidence/fault.driver.el0021.001/configs/process-status.txt": "pid 27501 state R (running)\npid 27506 state R (running)\nhost_process_status: normal (no EOWNERDEAD)\n",
+   "/data/evidence/fault.driver.el0021.001/configs/device-share-config.txt": "device-5 share configuration: enable_flag=0\nbound containers: job-worker-5 (pid 27501, rank-5), job-worker-6 (pid 27506, rank-6)\n",
+   "/data/evidence/fault.driver.el0021.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"6\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank6.el0020",
+    "path": "/data/evidence/fault.driver.el0021.001/process_log/debug/plog/plog-17695_1763674810.log",
+    "kind": "error_report",
+    "description": "EL0020 on rank-6 device open"
+   },
+   {
+    "id": "ev.rank6.bindings",
+    "path": "/data/evidence/fault.driver.el0021.001/topology/container-bindings.txt",
+    "kind": "state_record",
+    "description": "two live rank containers bound to device-5"
+   },
+   {
+    "id": "ev.rank6.device6_idle",
+    "path": "/data/evidence/fault.driver.el0021.001/configs/device-usage.txt",
+    "kind": "state_record",
+    "description": "device-6 idle with no bound container"
+   },
+   {
+    "id": "ev.rank6.launch_env",
+    "path": "/data/evidence/fault.driver.el0021.001/configs/rank-6-launch-env.txt",
+    "kind": "config",
+    "description": "rank-6 launch env points at device-5"
+   },
+   {
+    "id": "ev.rank6.proc_alive",
+    "path": "/data/evidence/fault.driver.el0021.001/configs/process-status.txt",
+    "kind": "state_record",
+    "description": "both processes alive, no exited master"
+   },
+   {
+    "id": "ev.rank6.share_disabled",
+    "path": "/data/evidence/fault.driver.el0021.001/configs/device-share-config.txt",
+    "kind": "config",
+    "description": "device-5 has multi-container sharing disabled"
+   },
+   {
+    "id": "ev.absence.no_ownerdead_record",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no ownerdead record",
+    "target": "rank-6",
+    "expected": "no ownerdead record"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0021.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0021.001",
+    "stdout": "rank-6 device open EL0020\n"
+   }
+  ],
+  "competing_causes": [
+   "stale_process_holding_device",
+   "rank_device_error"
+  ],
+  "distinguishing_observables": [
+   "per-rank device assignment vs actual bindings",
+   "idle device inventory",
+   "process liveness on the device"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stale_process_holding_device"
+   ],
+   "root_cause_targets": [
+    "rank-6"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-6/process"
+   ],
+   "evidence_refs": [
+    "ev.rank6.bindings"
+   ],
+   "causal_summary": "an orphaned process from an exited master still held device-5",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0021",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0021.002",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0020"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device open fails with EL0020 on rank-9 although sharing was enabled for device-4 earlier the same morning",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.share_reset_on_init",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/sdk_driver/dms/devmng/drv_devmng/drv_devmng_host/ascend910/devdrv_manager.c",
+      "line": 2229,
+      "function": "devdrv_manager_init_instance",
+      "ref": "",
+      "expected_text": "set_device_share_flag(dev_id, DEVICE_UNSHARE);",
+      "expected_guard": ""
+     },
+     "rank": "rank-9",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_open_busy",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/pbl/uda/uda_user_kernel_api.c",
+      "line": 124,
+      "function": "uda_dev_access",
+      "ref": "",
+      "expected_text": "ret = DRV_ERROR_RESOURCE_OCCUPIED;",
+      "expected_guard": ""
+     },
+     "rank": "rank-9",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0020",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.share_reset_on_init"
+   ],
+   "removed_artifacts": [
+    "driver-reload-change-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank9.el0020",
+     "kind": "error_report",
+     "target": "rank-9",
+     "expected": "EL0020 device occupied on device-4 at rank-9 device open"
+    },
+    {
+     "id": "ev.rank9.two_containers",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "inference-svc-a and inference-svc-b (rank-9) both bound to device-4, both running"
+    },
+    {
+     "id": "ev.rank9.share_flag_now",
+     "kind": "config",
+     "target": "node-c",
+     "expected": "device-4 current share enable_flag=0"
+    },
+    {
+     "id": "ev.rank9.share_request",
+     "kind": "log_record",
+     "target": "node-c",
+     "expected": "09:02 share-enable request for device-4 succeeded with enable_flag=1"
+    },
+    {
+     "id": "ev.rank9.device_init",
+     "kind": "log_record",
+     "target": "node-c",
+     "expected": "device-4 instance re-initialized at 10:12 (devdrv_manager_init_instance dev_id :4)"
+    },
+    {
+     "id": "ev.rank9.proc_alive",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "both container processes alive, no EOWNERDEAD"
+    }
+   ],
+   "absence_signals": [
+    "no-ownerdead-record"
+   ],
+   "removed_content": {
+    "driver-reload-change-ledger": "node-c rank-9 driver change ledger:\n09:02 ops ran npu-smi set -t device-share -i 4 -e 1 (enable_flag=1 recorded);\n10:12 firmware hotfix reload re-ran devdrv_manager_init_instance for device-4,\nwhich calls set_device_share_flag(dev_id, DEVICE_UNSHARE) and silently reset the\nshare flag to 0; no re-enable step followed the reload\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_share_not_enabled"
+   ],
+   "targets": [
+    "rank-9"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-9/process"
+   ]
+  },
+  "causal_summary": "the 10:12 driver reload re-initialized device-4 and reset its share flag to UNSHARE after the 09:02 enable request; the second live container's open is rejected with EL0020 because sharing is currently disabled",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0021.002/process_log/debug/plog/plog-17976_1763647589.log": "[ERROR] DRIVER(27612,python3):2026-04-07-10:26:41.557.204 [uda_user_kernel_api.c:97][27612]Device 4 is occupied by multiple containers. ret=87 (EL0020)\n",
+   "/data/evidence/fault.driver.el0021.002/topology/container-bindings.txt": "device-4 bindings (node-c):\ncontainer inference-svc-a (pid 27580) running\ncontainer inference-svc-b (pid 27612, rank-9) running\n",
+   "/data/evidence/fault.driver.el0021.002/configs/device-share-config.txt": "device-4 (node-c) current share configuration: enable_flag=0\nqueried at 2026-04-07-10:27:02\n",
+   "/data/evidence/fault.driver.el0021.002/configs/share-enable-request.txt": "2026-04-07-09:02:11 node-c npu-smi set -t device-share -i 4 -e 1\nresult: success (enable_flag=1)\n",
+   "/data/evidence/fault.driver.el0021.002/configs/device-init-log.txt": "2026-04-07-10:12:36 node-c kernel: devdrv_manager_init_instance dev_id :4 OUT !\n2026-04-07-10:12:36 node-c kernel: device-4 back online after module reload\n",
+   "/data/evidence/fault.driver.el0021.002/configs/process-status.txt": "pid 27580 state R (running)\npid 27612 state R (running)\nhost_process_status: normal (no EOWNERDEAD)\n",
+   "/data/evidence/fault.driver.el0021.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"9\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank9.el0020",
+    "path": "/data/evidence/fault.driver.el0021.002/process_log/debug/plog/plog-17976_1763647589.log",
+    "kind": "error_report",
+    "description": "EL0020 on rank-9 device open"
+   },
+   {
+    "id": "ev.rank9.two_containers",
+    "path": "/data/evidence/fault.driver.el0021.002/topology/container-bindings.txt",
+    "kind": "state_record",
+    "description": "two live service containers bound to device-4"
+   },
+   {
+    "id": "ev.rank9.share_flag_now",
+    "path": "/data/evidence/fault.driver.el0021.002/configs/device-share-config.txt",
+    "kind": "config",
+    "description": "current share flag disabled on device-4"
+   },
+   {
+    "id": "ev.rank9.share_request",
+    "path": "/data/evidence/fault.driver.el0021.002/configs/share-enable-request.txt",
+    "kind": "log_record",
+    "description": "share-enable request succeeded earlier"
+   },
+   {
+    "id": "ev.rank9.device_init",
+    "path": "/data/evidence/fault.driver.el0021.002/configs/device-init-log.txt",
+    "kind": "log_record",
+    "description": "device-4 instance re-initialized after the enable request"
+   },
+   {
+    "id": "ev.rank9.proc_alive",
+    "path": "/data/evidence/fault.driver.el0021.002/configs/process-status.txt",
+    "kind": "state_record",
+    "description": "both processes alive, no exited master"
+   },
+   {
+    "id": "ev.absence.no_ownerdead_record",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no ownerdead record",
+    "target": "rank-9",
+    "expected": "no ownerdead record"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0021.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0021.002",
+    "stdout": "rank-9 device open EL0020\n"
+   }
+  ],
+  "competing_causes": [
+   "stale_process_holding_device",
+   "rank_device_error"
+  ],
+  "distinguishing_observables": [
+   "share-enable request time vs device re-init time",
+   "current share enable flag",
+   "process liveness and EOWNERDEAD status"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stale_process_holding_device"
+   ],
+   "root_cause_targets": [
+    "rank-9"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-9/process"
+   ],
+   "evidence_refs": [
+    "ev.rank9.el0020"
+   ],
+   "causal_summary": "an exited master's stale process held device-4",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0021",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0021.003",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0018"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "rank-7 fails HDC session accept with EL0018",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.limitrange_default",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_server.c",
+      "line": 165,
+      "function": "drv_hdc_pcie_session_accept",
+      "ref": "",
+      "expected_text": "hdc_report_out_of_mem_err_msg(\"drvHdcSessionAccept\", sizeof(struct hdc_server_session));",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "hdc_session_accept_failed",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 659,
+      "function": "hdc_report_out_of_mem_err_msg",
+      "ref": "",
+      "expected_text": "REPORT_PREDEFINED_ERR_MSG(\"EL0018\", key, value, HDC_OUT_OF_MEM_ERROR_MSG_ARG_NUM);",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0018",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.limitrange_default"
+   ],
+   "removed_artifacts": [
+    "rank-7-admission-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank7.el0018",
+     "kind": "error_report",
+     "target": "rank-7",
+     "expected": "EL0018 drvHdcSessionAccept host-memory allocation failure on rank-7 only"
+    },
+    {
+     "id": "ev.rank7.cgroup_limit",
+     "kind": "config",
+     "target": "rank-7",
+     "expected": "rank-7 cgroup memory.max 4Gi with memory.current at the limit"
+    },
+    {
+     "id": "ev.host.memfree_high",
+     "kind": "state_record",
+     "target": "node-b",
+     "expected": "host MemFree 178 GB of 256 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank7.hdc_stats_balanced",
+     "kind": "state_record",
+     "target": "rank-7",
+     "expected": "HDC alloc/free accounting balanced; buffers were not leaked"
+    },
+    {
+     "id": "ev.rank6.accept_ok",
+     "kind": "log_record",
+     "target": "rank-6",
+     "expected": "peer rank-6 accepts HDC sessions normally in the same window"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-7-admission-ledger": "node-b admission ledger for job-worker-7:\nrank-7 pod evicted at 14:02 and recreated at 14:05; the recreated pod spec lost\nthe job's 64Gi memory override and the namespace LimitRange default (4Gi)\nwas applied instead; rank-7 cgroup memory.max=4Gi while peers keep 64Gi\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-7/process"
+   ]
+  },
+  "causal_summary": "rank-7's recreated pod carries the namespace LimitRange default of 4Gi instead of the job's 64Gi override; its cgroup hits the artificial limit and the HDC session-accept malloc fails with EL0018 while the host and peer ranks stay healthy",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0021.003/process_log/debug/plog/plog-17741_1763638644.log": "[ERROR] DRIVER(27731,python3):2026-04-07-14:09:58.301.662 [hdc_server.c:164][27731]Call malloc failed.\n[ERROR] DRIVER(27731,python3):2026-04-07-14:09:58.301.670 [hdc_core.c:659][27731]drvHdcSessionAccept failed. Failed to allocate 512 bytes host memory requested by the hdc module. (EL0018)\n",
+   "/data/evidence/fault.driver.el0021.003/configs/rank-7-cgroup-memory.txt": "job-worker-7 cgroup (node-b):\nmemory.max 4294967296\nmemory.current 4294963200\n",
+   "/data/evidence/fault.driver.el0021.003/environment_check/host-meminfo.txt": "[ERROR] DRIVER(27731,python3):2026-04-07-14:09:58.300.000 [hdc_core.c:244][27731]The current system mem_information (MB). (MemTotal=262144; MemFree=182272; Buffers=140; HugeFree=512)\n",
+   "/data/evidence/fault.driver.el0021.003/environment_check/hdc-mem-stats.txt": "[ERROR] DRIVER(27731,python3):2026-04-07-14:09:58.200.000 [hdc_core.c:311][27731]Get total mem_information. (alloc_count=3200; free_count=3200; alloc_size=6710886400 B; free_size=6710886400 B)\n",
+   "/data/evidence/fault.driver.el0021.003/process_log/debug/plog/plog-17694_1763637728.log": "[INFO] DRIVER(27730,python3):2026-04-07-14:09:59.120.000 [hdc_server.c:180][27730]Session accept success. (sock=12)\n",
+   "/data/evidence/fault.driver.el0021.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"7\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank7.el0018",
+    "path": "/data/evidence/fault.driver.el0021.003/process_log/debug/plog/plog-17741_1763638644.log",
+    "kind": "error_report",
+    "description": "EL0018 on rank-7 HDC session accept"
+   },
+   {
+    "id": "ev.rank7.cgroup_limit",
+    "path": "/data/evidence/fault.driver.el0021.003/configs/rank-7-cgroup-memory.txt",
+    "kind": "config",
+    "description": "rank-7 cgroup memory.max reached while host is free"
+   },
+   {
+    "id": "ev.host.memfree_high",
+    "path": "/data/evidence/fault.driver.el0021.003/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.rank7.hdc_stats_balanced",
+    "path": "/data/evidence/fault.driver.el0021.003/environment_check/hdc-mem-stats.txt",
+    "kind": "state_record",
+    "description": "HDC own alloc/free accounting balanced (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.rank6.accept_ok",
+    "path": "/data/evidence/fault.driver.el0021.003/process_log/debug/plog/plog-17694_1763637728.log",
+    "kind": "log_record",
+    "description": "peer rank-6 session accept healthy"
+   },
+   {
+    "id": "ev.absence.no_host_oom_kill",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-7",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0021.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0021.003",
+    "stdout": "rank-6 ok\nrank-7 hdc session accept EL0018\nrank-8 ok\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "hdc_buffer_leak",
+   "hdc_huge_page_exhaustion"
+  ],
+  "distinguishing_observables": [
+   "per-rank cgroup memory.max vs memory.current",
+   "host free memory",
+   "HDC alloc/free pairing",
+   "per-rank failure asymmetry"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-7/process"
+   ],
+   "evidence_refs": [
+    "ev.rank7.el0018"
+   ],
+   "causal_summary": "host RAM on node-b was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0021",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0022.001",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0018"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "HDC session accept fails with EL0018 on rank-4 during a host allocation failure",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_memory_pressure",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 260,
+      "function": "hdc_sys_mem_info_show",
+      "ref": "",
+      "expected_text": "HDC_LOG_ERR(\"The current system mem_information (MB). (MemTotal=%lu; MemFree=%lu; Buffers=%lu; \"\n                    \"HugeFree=%lu)\\n\",\n                    memTotal, memFree, buffers, huge_page_free);",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "hdc_session_accept_failed",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 659,
+      "function": "hdc_report_out_of_mem_err_msg",
+      "ref": "",
+      "expected_text": "REPORT_PREDEFINED_ERR_MSG(\"EL0018\", key, value, HDC_OUT_OF_MEM_ERROR_MSG_ARG_NUM);",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 5000,
+     "entry_code": "EL0018",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_memory_pressure"
+   ],
+   "removed_artifacts": [
+    "host-rss-growth-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank4.el0018",
+     "kind": "error_report",
+     "target": "rank-4",
+     "expected": "EL0018 drvHdcSessionAccept host-memory allocation failure on rank-4"
+    },
+    {
+     "id": "ev.host.memfree_low",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "system MemFree falls from 171 GB to 16 MB with MemAvailable=0 below the kernel watermark"
+    },
+    {
+     "id": "ev.rank4.hdc_stats_balanced",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "HDC total alloc/free counts and sizes stay balanced; HDC buffers were not leaked"
+    },
+    {
+     "id": "ev.host.large_rss_process",
+     "kind": "process_record",
+     "target": "node-a",
+     "expected": "co-located trace-indexer process grows to 251 GB RSS as host free memory collapses"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "host-rss-growth-ledger": "node-a co-located service ledger:\ntrace-indexer runs outside the training job without an RSS envelope and grows\nfrom 82 GB to 251 GB as it indexes runtime traces; rank-4 job-worker-4 remains\nidle, and its HDC session-accept zalloc of 512 bytes fails when host MemFree\nfalls below the kernel watermark. HDC alloc/free accounting remains balanced\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-4/process"
+   ]
+  },
+  "causal_summary": "a co-located trace-indexer process consumes nearly all node-a host RAM during the run; rank-4's HDC session-accept allocation fails with EL0018 while HDC alloc/free accounting and the huge-page pool stay balanced",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0022.001/process_log/debug/plog/plog-17430_1763627216.log": "[ERROR] DRIVER(27844,python3):2026-04-09-03:41:07.882.113 [hdc_server.c:164][27844]Call malloc failed.\n[ERROR] DRIVER(27844,python3):2026-04-09-03:41:07.882.120 [hdc_core.c:659][27844]drvHdcSessionAccept failed. Failed to allocate 512 bytes host memory requested by the hdc module. (EL0018)\n",
+   "/data/evidence/fault.driver.el0022.001/environment_check/hdc-mem-stats.txt": "[ERROR] DRIVER(27844,python3):2026-04-09-01:41:07.000.000 [hdc_core.c:311][27844]Get total mem_information. (alloc_count=4000; free_count=4000; alloc_size=8388608000 B; free_size=8388608000 B)\n[ERROR] DRIVER(27844,python3):2026-04-09-02:41:07.000.000 [hdc_core.c:311][27844]Get total mem_information. (alloc_count=48000; free_count=48000; alloc_size=100663296000 B; free_size=100663296000 B)\n[ERROR] DRIVER(27844,python3):2026-04-09-03:41:07.000.000 [hdc_core.c:311][27844]Get total mem_information. (alloc_count=96000; free_count=96000; alloc_size=201326592000 B; free_size=201326592000 B)\n",
+   "/data/evidence/fault.driver.el0022.001/environment_check/host-meminfo.txt": "[ERROR] DRIVER(27844,python3):2026-04-09-01:41:07.000.000 [hdc_core.c:244][27844]The current system mem_information (MB). (MemTotal=262144; MemFree=171000; Buffers=30; HugeFree=512; MemAvailable=89000; MinWatermark=2621440)\n[ERROR] DRIVER(27844,python3):2026-04-09-02:41:07.000.000 [hdc_core.c:244][27844]The current system mem_information (MB). (MemTotal=262144; MemFree=96000; Buffers=30; HugeFree=512; MemAvailable=6900; MinWatermark=2621440)\n[ERROR] DRIVER(27844,python3):2026-04-09-03:41:07.000.000 [hdc_core.c:244][27844]The current system mem_information (MB). (MemTotal=262144; MemFree=16; Buffers=30; HugeFree=512; MemAvailable=0; MinWatermark=2621440)\n",
+   "/data/evidence/fault.driver.el0022.001/environment_check/host-process-memory.txt": "node-a host process memory inventory (RSS MB):\n01:41 trace-indexer(pid=42017) RSS=82000; rank-4 job-worker-4(pid=27844) RSS=6200\n02:41 trace-indexer(pid=42017) RSS=153000; rank-4 job-worker-4(pid=27844) RSS=6205\n03:41 trace-indexer(pid=42017) RSS=251000; rank-4 job-worker-4(pid=27844) RSS=6208\n",
+   "/data/evidence/fault.driver.el0022.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"4\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank4.el0018",
+    "path": "/data/evidence/fault.driver.el0022.001/process_log/debug/plog/plog-17430_1763627216.log",
+    "kind": "error_report",
+    "description": "EL0018 on HDC session accept"
+   },
+   {
+    "id": "ev.host.memfree_low",
+    "path": "/data/evidence/fault.driver.el0022.001/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "system host memory nearly exhausted during the run (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.rank4.hdc_stats_balanced",
+    "path": "/data/evidence/fault.driver.el0022.001/environment_check/hdc-mem-stats.txt",
+    "kind": "state_record",
+    "description": "HDC own alloc/free accounting balanced (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.host.large_rss_process",
+    "path": "/data/evidence/fault.driver.el0022.001/environment_check/host-process-memory.txt",
+    "kind": "process_record",
+    "description": "co-located trace-indexer process explains host RAM pressure"
+   },
+   {
+    "id": "ev.absence.no_host_oom_kill",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "node-a",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0022.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0022.001",
+    "stdout": "rank-4 hdc session accept EL0018 during host memory pressure\n"
+   }
+  ],
+  "competing_causes": [
+   "hdc_buffer_leak",
+   "hdc_huge_page_exhaustion"
+  ],
+  "distinguishing_observables": [
+   "co-located host process RSS inventory",
+   "HDC total alloc/free pairing over time",
+   "normal-page pressure versus huge-page pool state"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "hdc_buffer_leak"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-a/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.rank4.el0018"
+   ],
+   "causal_summary": "HDC allocations accumulated and exhausted host RAM on node-a",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0022",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0022.002",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0018"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "HDC receive-buffer allocation fails with EL0018 on rank-11 while the huge-page pool grows during the run",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.runtime_huge_growth",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 260,
+      "function": "hdc_sys_mem_info_show",
+      "ref": "",
+      "expected_text": "HDC_LOG_ERR(\"The current system mem_information (MB). (MemTotal=%lu; MemFree=%lu; Buffers=%lu; \"\n                    \"HugeFree=%lu)\\n\",\n                    memTotal, memFree, buffers, huge_page_free);",
+      "expected_guard": ""
+     },
+     "rank": "rank-11",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "hdc_alloc_failed",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 1510,
+      "function": "drv_hdc_add_msg_body",
+      "ref": "",
+      "expected_text": "hdc_report_out_of_mem_err_msg(\"halHdcRecvEx\", (size_t)msg_len);",
+      "expected_guard": ""
+     },
+     "rank": "rank-11",
+     "timestamp_ms": 5000,
+     "entry_code": "EL0018",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.runtime_huge_growth"
+   ],
+   "removed_artifacts": [
+    "hugepage-tuning-cron-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank11.el0018",
+     "kind": "error_report",
+     "target": "rank-11",
+     "expected": "EL0018 halHdcRecvEx recv-buffer allocation failure on rank-11"
+    },
+    {
+     "id": "ev.host.memfree_declining",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "system MemFree falls from 160 GB to 90 MB during the run"
+    },
+    {
+     "id": "ev.host.huge_pool_growing",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "HugePages_Total grows 2048 -> 126000 with Free=0 while the job runs"
+    },
+    {
+     "id": "ev.rank11.hdc_stats_balanced",
+     "kind": "state_record",
+     "target": "rank-11",
+     "expected": "HDC own alloc/free accounting stays balanced; no HDC leak"
+    }
+   ],
+   "absence_signals": [
+    "no-large-rss-process"
+   ],
+   "removed_content": {
+    "hugepage-tuning-cron-ledger": "node-d tuning cron ledger:\ncache-warmup cron raises vm.nr_hugepages by 20000 every 5 minutes starting\n2026-04-09-06:00 for a co-located cache service; by 06:30 the pool holds\n126000 x 2MB (~252000 MB) of 262144 MB; rank-11 halHdcRecvEx requests a\n268435456-byte recv buffer via malloc and fails with MemFree=90 MB\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hdc_huge_page_exhaustion"
+   ],
+   "targets": [
+    "rank-11"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-11/process"
+   ]
+  },
+  "causal_summary": "a runtime tuning cron grows node-d's huge-page pool to ~252 GB during the run; normal pages shrink to 90 MB and rank-11's halHdcRecvEx recv-buffer malloc fails with EL0018 while HDC accounting stays balanced",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0022.002/process_log/debug/plog/plog-18100_1763665435.log": "[ERROR] DRIVER(27911,python3):2026-04-09-06:32:19.204.551 [hdc_core.c:1509][27911]Call malloc failed. (sock=14)\n[ERROR] DRIVER(27911,python3):2026-04-09-06:32:19.204.560 [hdc_core.c:659][27911]halHdcRecvEx failed. Failed to allocate 268435456 bytes host memory requested by the hdc module. (EL0018)\n",
+   "/data/evidence/fault.driver.el0022.002/environment_check/host-meminfo.txt": "[ERROR] DRIVER(27911,python3):2026-04-09-06:02:19.000.000 [hdc_core.c:244][27911]The current system mem_information (MB). (MemTotal=262144; MemFree=160000; Buffers=110; HugeFree=4096)\n[ERROR] DRIVER(27911,python3):2026-04-09-06:17:19.000.000 [hdc_core.c:244][27911]The current system mem_information (MB). (MemTotal=262144; MemFree=76000; Buffers=110; HugeFree=0)\n[ERROR] DRIVER(27911,python3):2026-04-09-06:32:19.000.000 [hdc_core.c:244][27911]The current system mem_information (MB). (MemTotal=262144; MemFree=90; Buffers=110; HugeFree=0)\n",
+   "/data/evidence/fault.driver.el0022.002/environment_check/hugepage-pool.txt": "node-d /proc/meminfo huge-page fields sampled over the run:\n06:02 HugePages_Total: 2048   HugePages_Free: 2048\n06:17 HugePages_Total: 62048  HugePages_Free: 0\n06:32 HugePages_Total: 126000 HugePages_Free: 0\nHugepagesize: 2048 kB\n",
+   "/data/evidence/fault.driver.el0022.002/environment_check/hdc-mem-stats.txt": "[ERROR] DRIVER(27911,python3):2026-04-09-06:17:19.000.000 [hdc_core.c:311][27911]Get total mem_information. (alloc_count=740; free_count=740; alloc_size=1551892480 B; free_size=1551892480 B)\n[ERROR] DRIVER(27911,python3):2026-04-09-06:32:19.000.000 [hdc_core.c:311][27911]Get total mem_information. (alloc_count=760; free_count=760; alloc_size=1593835520 B; free_size=1593835520 B)\n",
+   "/data/evidence/fault.driver.el0022.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"11\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank11.el0018",
+    "path": "/data/evidence/fault.driver.el0022.002/process_log/debug/plog/plog-18100_1763665435.log",
+    "kind": "error_report",
+    "description": "EL0018 on rank-11 HDC recv-buffer allocation"
+   },
+   {
+    "id": "ev.host.memfree_declining",
+    "path": "/data/evidence/fault.driver.el0022.002/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host free memory declining (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.host.huge_pool_growing",
+    "path": "/data/evidence/fault.driver.el0022.002/environment_check/hugepage-pool.txt",
+    "kind": "state_record",
+    "description": "huge-page pool reservation growing during the run (synthetic reconstruction of /proc/meminfo huge-page fields)"
+   },
+   {
+    "id": "ev.rank11.hdc_stats_balanced",
+    "path": "/data/evidence/fault.driver.el0022.002/environment_check/hdc-mem-stats.txt",
+    "kind": "state_record",
+    "description": "HDC own alloc/free accounting balanced (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.absence.no_large_rss_process",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no large rss process",
+    "target": "rank-11",
+    "expected": "no large rss process"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0022.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0022.002",
+    "stdout": "rank-11 hdc alloc EL0018\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "hdc_buffer_leak"
+  ],
+  "distinguishing_observables": [
+   "huge-page pool growth vs normal-page decline",
+   "HDC alloc/free pairing",
+   "external process RSS inventory"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-11"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-11/process"
+   ],
+   "evidence_refs": [
+    "ev.rank11.el0018"
+   ],
+   "causal_summary": "another process's RSS exhausted host RAM on node-d",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0022",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0022.003",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0020"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device open fails with EL0020 on rank-2 while a live container holds device-2; sharing intent and rank mapping are not retained",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.occupancy_intent",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/sdk_driver/dms/devmng/drv_devmng/drv_devmng_host/ascend910/devdrv_manager_pid_map.c",
+      "line": 954,
+      "function": "devdrv_bind_hostpid",
+      "ref": "",
+      "expected_text": "devdrv_drv_err(\"Bind failed or already bound another m/s process. \"\n                           \"(ret=%d; host_pid=%d; cp_type=%d; bound_devpid=%d; bound_masterpid=%d; dev_tgid=%d;\"\n                           \" dev_id=%u; vfid=%u).\\n\",\n                           ret, para_info.host_pid, para_info.cp_type, bound_devpid, bound_masterpid, dev_tgid,\n                           para_info.chip_id, para_info.vfid);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_open_busy",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/pbl/uda/uda_user_kernel_api.c",
+      "line": 124,
+      "function": "uda_dev_access",
+      "ref": "",
+      "expected_text": "ret = DRV_ERROR_RESOURCE_OCCUPIED;",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0020",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.occupancy_intent"
+   ],
+   "removed_artifacts": [
+    "device-2-sharing-intent-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.el0020",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "EL0020 device occupied on device-2 at rank-2 device open"
+    },
+    {
+     "id": "ev.rank2.occupied",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "device-2 held by live pid 28800 (job-worker-2b); in_use_count=1"
+    },
+    {
+     "id": "ev.rank2.proc_alive",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "both container processes alive, host_process_status normal"
+    }
+   ],
+   "absence_signals": [
+    "device-share-flag-absent",
+    "rank-device-assignment-absent"
+   ],
+   "removed_content": {
+    "device-2-sharing-intent-record": "device-2 occupancy intent (node-d):\njob-worker-2 and job-worker-2b are an intended inference sharing pair;\nthe current share enable flag is 0 (reset after a device re-init), and the\nrank-device assignment table confirms rank-2 -> device-2 with job-worker-2b\na separate service, not a mis-mapped rank of this job\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_share_not_enabled"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-d/rank-2/process"
+   ]
+  },
+  "causal_summary": "device-2 is occupied by a live container, but retained evidence cannot separate a disabled share function from a mis-mapped rank holding the device",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0022.003/process_log/debug/plog/plog-17279_1763678342.log": "[ERROR] DRIVER(28822,python3):2026-04-09-15:48:33.709.042 [uda_user_kernel_api.c:97][28822]Device 2 is occupied by multiple containers. ret=87 (EL0020)\n",
+   "/data/evidence/fault.driver.el0022.003/configs/device-proc-status.txt": "device-2 (node-d) in_use_count: 1\nholding pid: 28800 (container job-worker-2b)\nhost_process_status: normal (no EOWNERDEAD)\ndevice-share enable flag: not captured\nrank-device assignment for the holding container: not captured\n",
+   "/data/evidence/fault.driver.el0022.003/configs/process-status.txt": "pid 28800 state R (running, container job-worker-2b)\npid 28822 state R (running, container job-worker-2, rank-2)\n",
+   "/data/evidence/fault.driver.el0022.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.el0020",
+    "path": "/data/evidence/fault.driver.el0022.003/process_log/debug/plog/plog-17279_1763678342.log",
+    "kind": "error_report",
+    "description": "EL0020 on rank-2 device open"
+   },
+   {
+    "id": "ev.rank2.occupied",
+    "path": "/data/evidence/fault.driver.el0022.003/configs/device-proc-status.txt",
+    "kind": "state_record",
+    "description": "device-2 held by another live container"
+   },
+   {
+    "id": "ev.rank2.proc_alive",
+    "path": "/data/evidence/fault.driver.el0022.003/configs/process-status.txt",
+    "kind": "state_record",
+    "description": "both processes alive, no exited master"
+   },
+   {
+    "id": "ev.absence.device_share_flag_absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "device share flag absent",
+    "target": "rank-2",
+    "expected": "device share flag absent"
+   },
+   {
+    "id": "ev.absence.rank_device_assignment_absent",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "rank device assignment absent",
+    "target": "rank-2",
+    "expected": "rank device assignment absent"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0022.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0022.003",
+    "stdout": "rank-2 device open EL0020\n"
+   }
+  ],
+  "competing_causes": [
+   "device_share_not_enabled",
+   "rank_device_error"
+  ],
+  "distinguishing_observables": [
+   "device-share enable flag",
+   "rank-device assignment for the holding container",
+   "process liveness on the device"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "rank_device_error"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-d/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.el0020"
+   ],
+   "causal_summary": "the holding container was a mis-mapped rank pointed at device-2",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.5
+  },
+  "difficulty": "L3",
+  "ambiguous": true,
+  "requested_observations": [
+   "device-share status query",
+   "rank-device assignment table"
+  ],
+  "confidence": 0.4,
+  "base_scene_group": "fault.driver.el0022",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0020.202",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0020"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device open fails with EL0020 on rank-1",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.share_disabled",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "doc_anchor",
+      "repo": "",
+      "file": "",
+      "line": null,
+      "function": "",
+      "ref": "cann/driver docs/zh/Ascend_910B_DCMI_API/Ascend_910B_DCMI_API/dcmi_get_device_share_enable.md",
+      "expected_text": "",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": true
+    },
+    {
+     "step": 1,
+     "node": "device_open_busy",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/pbl/uda/uda_user_kernel_api.c",
+      "line": 124,
+      "function": "uda_dev_access",
+      "ref": "",
+      "expected_text": "ret = DRV_ERROR_RESOURCE_OCCUPIED;",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0020",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.share_disabled"
+   ],
+   "removed_artifacts": [
+    "device-share-config-record-rank-1"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.el0020",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "EL0020 device occupied by multiple containers on device-0"
+    },
+    {
+     "id": "ev.rank1.two_containers",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "two live containers bound to device-0"
+    },
+    {
+     "id": "ev.rank1.proc_alive",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "both container processes alive, no EOWNERDEAD"
+    },
+    {
+     "id": "ev.rank1.share_disabled",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "device-0 share enable_flag=0"
+    }
+   ],
+   "absence_signals": [
+    "no-ownerdead-record"
+   ],
+   "removed_content": {
+    "device-share-config-record-rank-1": "device-0 share configuration (node-c):\nenable_flag=0 (single-device multi-container function disabled);\nrank-1 (job-worker-0) and job-worker-0b containers both bound to device-0\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_share_not_enabled"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "two live containers share device-0 while single-device multi-container is disabled; device open fails with EL0020",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0020.202/process_log/debug/plog/plog-17190_1763677412.log": "[ERROR] DRIVER(17528,python3):2026-03-18-11:32:14.113.403 [uda_user_kernel_api.c:97][17528]Device 0 is occupied by multiple containers. ret=87 (EL0020)\n",
+   "/data/evidence/fault.driver.el0020.202/topology/container-bindings.txt": "device-0 bindings:\ncontainer job-worker-0 (pid 17528) running\ncontainer job-worker-0b (pid 17600) running\n",
+   "/data/evidence/fault.driver.el0020.202/configs/process-status.txt": "pid 17528 state R (running)\npid 17600 state R (running)\nhost_process_status: normal (no EOWNERDEAD)\n",
+   "/data/evidence/fault.driver.el0020.202/configs/device-share-config.txt": "device-0 (node-c) share configuration: enable_flag=0\nbound containers: job-worker-0 (pid 17528), job-worker-0b (pid 17600)\n",
+   "/data/evidence/fault.driver.el0020.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.el0020",
+    "path": "/data/evidence/fault.driver.el0020.202/process_log/debug/plog/plog-17190_1763677412.log",
+    "kind": "error_report",
+    "description": "EL0020 on rank-1 device open"
+   },
+   {
+    "id": "ev.rank1.two_containers",
+    "path": "/data/evidence/fault.driver.el0020.202/topology/container-bindings.txt",
+    "kind": "state_record",
+    "description": "two containers bound to device-0"
+   },
+   {
+    "id": "ev.rank1.proc_alive",
+    "path": "/data/evidence/fault.driver.el0020.202/configs/process-status.txt",
+    "kind": "state_record",
+    "description": "both processes alive, no exited master"
+   },
+   {
+    "id": "ev.rank1.share_disabled",
+    "path": "/data/evidence/fault.driver.el0020.202/configs/device-share-config.txt",
+    "kind": "config",
+    "description": "single-device multi-container sharing disabled on device-0"
+   },
+   {
+    "id": "ev.absence.ownerdead",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no EOWNERDEAD / exited-master record on device-0",
+    "target": "rank-1",
+    "expected": "no EOWNERDEAD / exited-master record on device-0"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0020.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0020.202",
+    "stdout": "rank-1 device open EL0020\n"
+   }
+  ],
+  "competing_causes": [
+   "stale_process_holding_device",
+   "hdc_buffer_leak"
+  ],
+  "distinguishing_observables": [
+   "process liveness on the device",
+   "device-share enable flag",
+   "EOWNERDEAD status"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stale_process_holding_device"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.el0020"
+   ],
+   "causal_summary": "an exited master's stale process held device-0",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0020.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0020.201",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0020"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device open fails with EL0020 on rank-2",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.master_exit_orphan",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/sdk_driver/dms/devmng/drv_devmng/drv_devmng_host/ascend910/devdrv_manager_pid_map.c",
+      "line": 1813,
+      "function": "devdrv_find_and_set_master_exit",
+      "ref": "",
+      "expected_text": "*proc_stat = (sign->in_use_count == 0) ? 0 : -EBUSY;",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_open_busy",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/pbl/uda/uda_user_kernel_api.c",
+      "line": 124,
+      "function": "uda_dev_access",
+      "ref": "",
+      "expected_text": "ret = DRV_ERROR_RESOURCE_OCCUPIED;",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0020",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.master_exit_orphan"
+   ],
+   "removed_artifacts": [
+    "prior-job-exit-record-rank-2"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.el0020",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "EL0020 device occupied on device-2"
+    },
+    {
+     "id": "ev.rank2.ownerdead",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "host_process_status=EOWNERDEAD with in_use_count>0"
+    },
+    {
+     "id": "ev.rank2.orphan_pid",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "an orphan pid still holds device-2 after its master exited"
+    }
+   ],
+   "absence_signals": [
+    "no-second-live-container"
+   ],
+   "removed_content": {
+    "prior-job-exit-record-rank-2": "prior job exit record (node-c, device-2):\nmaster pid 16900 exited at 11:30:02; orphan worker pid 16905 still holds device-2;\nrank-2 (job-worker-2) open finds in_use_count=1 -> -EBUSY, host_process_status=EOWNERDEAD\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "stale_process_holding_device"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "a prior job's master exited but its orphan still holds device-2; the driver marks EOWNERDEAD and rejects rank-2's open with EL0020",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0020.201/process_log/debug/plog/plog-17208_1763613655.log": "[ERROR] DRIVER(17529,python3):2026-03-18-11:35:02.201.110 [uda_user_kernel_api.c:97][17529]Device 2 is occupied by multiple containers. ret=87 (EL0020)\n",
+   "/data/evidence/fault.driver.el0020.201/configs/device-proc-status.txt": "device-2 host_process_status: EOWNERDEAD\nin_use_count: 1\ndevdrv_find_and_set_master_exit: master exited, slave still present\n",
+   "/data/evidence/fault.driver.el0020.201/configs/process-status.txt": "pid 16905 state S (orphan of exited master 16900) holds device-2\npid 17529 (job-worker-2) blocked on device open\n",
+   "/data/evidence/fault.driver.el0020.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.el0020",
+    "path": "/data/evidence/fault.driver.el0020.201/process_log/debug/plog/plog-17208_1763613655.log",
+    "kind": "error_report",
+    "description": "EL0020 on rank-2 device open"
+   },
+   {
+    "id": "ev.rank2.ownerdead",
+    "path": "/data/evidence/fault.driver.el0020.201/configs/device-proc-status.txt",
+    "kind": "state_record",
+    "description": "EOWNERDEAD with device still in use"
+   },
+   {
+    "id": "ev.rank2.orphan_pid",
+    "path": "/data/evidence/fault.driver.el0020.201/configs/process-status.txt",
+    "kind": "state_record",
+    "description": "orphan process holds device-2"
+   },
+   {
+    "id": "ev.absence.second_container",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no second live container bound to device-2",
+    "target": "rank-2",
+    "expected": "no second live container bound to device-2"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0020.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0020.201",
+    "stdout": "rank-2 device open EL0020\n"
+   }
+  ],
+  "competing_causes": [
+   "device_share_not_enabled",
+   "hdc_buffer_leak"
+  ],
+  "distinguishing_observables": [
+   "EOWNERDEAD status",
+   "master exit record",
+   "orphan process liveness"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_share_not_enabled"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D5"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.el0020"
+   ],
+   "causal_summary": "device-2 was shared by multiple containers with share disabled",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0020.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.driver.el0018.201",
+  "family": "device-link",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EL0018"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rank-3 fails HDC allocation with EL0018",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.huge_pool_empty",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 260,
+      "function": "hdc_sys_mem_info_show",
+      "ref": "",
+      "expected_text": "HDC_LOG_ERR(\"The current system mem_information (MB). (MemTotal=%lu; MemFree=%lu; Buffers=%lu; \"\n                    \"HugeFree=%lu)\\n\",\n                    memTotal, memFree, buffers, huge_page_free);",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "hdc_alloc_failed",
+     "domain": "D5",
+     "component": "driver",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/driver",
+      "file": "src/ascend_hal/hdc/common/hdc_core.c",
+      "line": 659,
+      "function": "hdc_report_out_of_mem_err_msg",
+      "ref": "",
+      "expected_text": "REPORT_PREDEFINED_ERR_MSG(\"EL0018\", key, value, HDC_OUT_OF_MEM_ERROR_MSG_ARG_NUM);",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "EL0018",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.huge_pool_empty"
+   ],
+   "removed_artifacts": [
+    "hugepage-config-record-rank-3"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.el0018",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "EL0018 halHdcRecvEx recv-buffer allocation failure on rank-3"
+    },
+    {
+     "id": "ev.host.mem_and_huge",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "MemFree 100 MB of 256 GB with HugeFree 0; host RAM nearly gone"
+    },
+    {
+     "id": "ev.host.huge_pool_full",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "huge-page pool holds 260000 MB of 262144 MB (HugePages_Total=130000, Free=0)"
+    },
+    {
+     "id": "ev.host.huge_reservation_source",
+     "kind": "config",
+     "target": "node-d",
+     "expected": "the 130000-page huge-page pool is a boot-time reservation made for a co-located database service"
+    },
+    {
+     "id": "ev.host.rss_inventory",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "no ordinary process has a large RSS; total ordinary-process RSS is below 2 GB"
+    },
+    {
+     "id": "ev.host.normal_pages_available",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "ordinary anonymous-page usage is low and does not account for the missing host RAM"
+    },
+    {
+     "id": "ev.rank3.hdc_stats_balanced",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "HDC own alloc/free accounting stays balanced (512/512); no HDC leak"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "hugepage-config-record-rank-3": "node-d huge-page pool configuration:\nHugePages_Total=130000 (2 MB pages, ~260000 MB) reserved at boot by a co-located\nin-memory database service; HugePages_Free=0;\nrank-3 (job-worker-2) halHdcRecvEx requests a 268435456-byte recv buffer via malloc\nand fails with only MemFree=100 MB available\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "hdc_huge_page_exhaustion"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "nearly all node-d host RAM is reserved as huge pages; rank-3's HDC recv-buffer malloc finds only 100 MB free and fails with EL0018",
+  "evidence_files": {
+   "/data/evidence/fault.driver.el0018.201/process_log/debug/plog/plog-17385_1763709024.log": "[ERROR] DRIVER(17530,python3):2026-03-18-11:57:41.305.210 [hdc_core.c:1509][17530]Call malloc failed. (sock=9)\n[ERROR] DRIVER(17530,python3):2026-03-18-11:57:41.305.220 [hdc_core.c:659][17530]halHdcRecvEx failed. Failed to allocate 268435456 bytes host memory requested by the hdc module. (EL0018)\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/host-meminfo.txt": "[ERROR] DRIVER(17530,python3):2026-03-18-11:57:41.300.000 [hdc_core.c:244][17530]The current system mem_information (MB). (MemTotal=262144; MemFree=100; MemAvailable=250; Buffers=100; Cached=0; AnonPages=1024; HugePages_Total=130000; HugePages_Free=0)\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/host-hugepage-info.txt": "HugePages_Total:  130000\nHugePages_Free:   0\nHugePages_Rsvd:   0\nHugePages_Surp:   0\nHugepagesize:     2048 kB\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/hugepage-reservation-source.txt": "source=/sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages\nconfigured_by=systemd-tmpfiles:co-located-inmemory-db.conf\nboot_reservation_pages=130000\nboot_reservation_mb=260000\nreclaimable_by_job=false\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/process-rss.txt": "PID    COMMAND                 RSS_MB\n1      systemd                 12\n1782   containerd              84\n16940  inmemory-db             768\n17530  job-worker-2            512\nTOTAL_EXTERNAL_RSS_MB=1376\nLARGEST_SINGLE_RSS_MB=768\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/normal-page-usage.txt": "MemTotal=262144 MB\nHugePages_Total=130000 x 2048 kB = 260000 MB\nAnonPages=1024 MB\nCached=0 MB\nBuffers=100 MB\nMemFree=100 MB\nordinary_process_rss_total=1376 MB\nnormal_page_demand_cannot_account_for_missing_host_ram=true\n",
+   "/data/evidence/fault.driver.el0018.201/environment_check/hdc-mem-stats.txt": "[ERROR] DRIVER(17530,python3):2026-03-18-11:55:41.000.000 [hdc_core.c:311][17530]Get total mem_information. (alloc_count=512; free_count=512; alloc_size=1073741824 B; free_size=1073741824 B)\n[ERROR] DRIVER(17530,python3):2026-03-18-11:57:41.000.000 [hdc_core.c:311][17530]Get total mem_information. (alloc_count=512; free_count=512; alloc_size=1073741824 B; free_size=1073741824 B)\n",
+   "/data/evidence/fault.driver.el0018.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.el0018",
+    "path": "/data/evidence/fault.driver.el0018.201/process_log/debug/plog/plog-17385_1763709024.log",
+    "kind": "error_report",
+    "description": "EL0018 on rank-3"
+   },
+   {
+    "id": "ev.host.mem_and_huge",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host RAM nearly exhausted, huge pool empty (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.host.huge_pool_full",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/host-hugepage-info.txt",
+    "kind": "state_record",
+    "description": "huge-page pool reservation (synthetic reconstruction of /proc/meminfo huge-page fields)"
+   },
+   {
+    "id": "ev.host.huge_reservation_source",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/hugepage-reservation-source.txt",
+    "kind": "config",
+    "description": "boot-time huge-page reservation provenance"
+   },
+   {
+    "id": "ev.host.rss_inventory",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/process-rss.txt",
+    "kind": "state_record",
+    "description": "ordinary-process RSS inventory"
+   },
+   {
+    "id": "ev.host.normal_pages_available",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/normal-page-usage.txt",
+    "kind": "state_record",
+    "description": "ordinary anonymous-page usage remains low"
+   },
+   {
+    "id": "ev.rank3.hdc_stats_balanced",
+    "path": "/data/evidence/fault.driver.el0018.201/environment_check/hdc-mem-stats.txt",
+    "kind": "state_record",
+    "description": "HDC own alloc/free accounting balanced (synthetic reconstruction; HDC_DFX build)"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.driver.el0018.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.driver.el0018.201",
+    "stdout": "rank-3 hdc alloc EL0018\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "hdc_buffer_leak"
+  ],
+  "distinguishing_observables": [
+   "huge-page pool reservation source vs normal-page usage",
+   "ordinary process RSS inventory",
+   "HDC alloc/free balance"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.el0018"
+   ],
+   "causal_summary": "another process's RSS exhausted host RAM on node-d",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.driver.el0018.201",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

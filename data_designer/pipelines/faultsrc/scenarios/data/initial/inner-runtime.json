@@ -1,0 +1,2943 @@
+[
+ {
+  "scenario_id": "fault.cann.rt1013.001",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtEventCreate fails with EE1013 on rank-0 while host MemFree is about 96 MB",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_ram_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 198,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_EVENT_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the event object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "event_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2163,
+      "function": "ApiImpl::EventCreateWithExtendId",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((*evt == nullptr), RT_ERROR_EVENT_NEW, ErrorCode::EE1013, sizeof(Event), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_ram_full"
+   ],
+   "removed_artifacts": [
+    "rank-0-host-memory-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.err_ee1013_event",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "EE1013 host-memory allocation failure at event object creation"
+    },
+    {
+     "id": "ev.host.meminfo_low",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 96 MB of 256 GB"
+    },
+    {
+     "id": "ev.rank0.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "rank-0-host-memory-record": "node-a rank-0 host memory record:\nhost MemFree is 98304 kB (about 96 MB) while device HBM remains healthy at 30 GB free;\nrtEventCreate requests host memory for the event object and new returns nullptr\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "host MemFree on node-a is about 96 MB while HBM remains healthy; rtEventCreate encounters a host allocation failure for the event object and reports EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.001/process_log/debug/plog/plog-17016_1763669772.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:02:14.113.403 [api_impl.cc:2163][17528]Failed to allocate 128 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.001/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 98304 kB\n",
+   "/data/evidence/fault.cann.rt1013.001/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.err_ee1013_event",
+    "path": "/data/evidence/fault.cann.rt1013.001/process_log/debug/plog/plog-17016_1763669772.log",
+    "kind": "error_report",
+    "description": "EE1013 from host allocation failure at event object creation"
+   },
+   {
+    "id": "ev.host.meminfo_low",
+    "path": "/data/evidence/fault.cann.rt1013.001/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host MemFree about 96 MB of 263845888 kB"
+   },
+   {
+    "id": "ev.rank0.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.001/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=0 HBM healthy with 30 GB free"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device oom message",
+    "target": "rank-0",
+    "expected": "no device oom message"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.001",
+    "stdout": "rank-0 event create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_alloc_limit_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "device HBM free capacity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.err_ee1013_event"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.002",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "runtime context creation fails with EE1013 on rank-3",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_ram_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 222,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_CONTEXT_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the context object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "context_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 3368,
+      "function": "ApiImpl::NewContext",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((curCtx == nullptr), RT_ERROR_CONTEXT_NEW, ErrorCode::EE1013, sizeof(Context), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_ram_full"
+   ],
+   "removed_artifacts": [
+    "rank-3-host-proc-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.err_ee1013_context",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "EE1013 host-memory allocation failure at context creation"
+    },
+    {
+     "id": "ev.host.meminfo_low",
+     "kind": "state_record",
+     "target": "node-b",
+     "expected": "host MemFree 110 MB of 256 GB"
+    },
+    {
+     "id": "ev.rank3.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "rank-3-host-proc-ledger": "node-b host process memory ledger:\nhost dataset cache worker pid 41077 RSS 241 GB (shared-memory dataset cache)\nrank-3 (job-worker-3) runtime context creation requests host memory -> new returns nullptr\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ]
+  },
+  "causal_summary": "host RAM on node-b exhausted by the shared dataset cache; runtime context creation fails with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.002/process_log/debug/plog/plog-17321_1763650134.log": "[ERROR] RUNTIME(17531,python3):2026-03-18-11:05:02.201.110 [api_impl.cc:3368][17531]Failed to allocate 4096 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.002/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 112640 kB\n",
+   "/data/evidence/fault.cann.rt1013.002/environment_check/npu-smi-memory.txt": "Device ID: 3\nHBM Total: 32GB\nHBM Used: 1.5GB\nHBM Free: 30.5GB\n",
+   "/data/evidence/fault.cann.rt1013.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.err_ee1013_context",
+    "path": "/data/evidence/fault.cann.rt1013.002/process_log/debug/plog/plog-17321_1763650134.log",
+    "kind": "error_report",
+    "description": "EE1013 at runtime context creation"
+   },
+   {
+    "id": "ev.host.meminfo_low",
+    "path": "/data/evidence/fault.cann.rt1013.002/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory nearly exhausted"
+   },
+   {
+    "id": "ev.rank3.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.002/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=3 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device oom message",
+    "target": "rank-3",
+    "expected": "no device oom message"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.002",
+    "stdout": "rank-3 context create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_alloc_limit_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "container memory limit vs host free memory"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-b/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.err_ee1013_context"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.003",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "kernel launch argument allocation fails with EE1013 on rank-0 during a training step",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_ram_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 323,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_CALLOC] = {ACL_ERROR_RT_INTERNAL_ERROR, \"calloc error\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "launch_args_alloc_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 715,
+      "function": "ApiImpl::CreateLaunchArgs",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n        (hdlHostInputInfo == nullptr), RT_ERROR_CALLOC, ErrorCode::EE1013, sizeof(rtHostInputInfo_t) * hostInfoNum,\n        \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "runtime_reports_ee1013",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 715,
+      "function": "ApiImpl::CreateLaunchArgs",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n        (hdlHostInputInfo == nullptr), RT_ERROR_CALLOC, ErrorCode::EE1013, sizeof(rtHostInputInfo_t) * hostInfoNum,\n        \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_ram_full"
+   ],
+   "removed_artifacts": [
+    "rank-0-colocated-proc-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.err_ee1013_args",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "EE1013 host-memory allocation failure at launch argument creation"
+    },
+    {
+     "id": "ev.host.meminfo_low",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 88 MB of 256 GB"
+    },
+    {
+     "id": "ev.rank0.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    },
+    {
+     "id": "ev.host.procs",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "co-located process pid 41200 holds most host RAM"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "rank-0-colocated-proc-ledger": "node-a host process memory ledger:\nco-located embedding-service pid 41200 RSS 236 GB (outside this job)\nrank-0 (job-worker-0) CreateLaunchArgs requests host memory for argument buffers -> new returns nullptr\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "host RAM on node-a consumed by a co-located service; launch argument allocation fails with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.003/process_log/debug/plog/plog-17048_1763662939.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:09:47.882.064 [api_impl.cc:715][17528]Failed to allocate 8192 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.003/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 90112 kB\n",
+   "/data/evidence/fault.cann.rt1013.003/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.003/configs/host-procs.txt": "PID 41200 embedding-service RSS 236 GB\nPID 17528 python3 RSS 6 GB\n",
+   "/data/evidence/fault.cann.rt1013.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.err_ee1013_args",
+    "path": "/data/evidence/fault.cann.rt1013.003/process_log/debug/plog/plog-17048_1763662939.log",
+    "kind": "error_report",
+    "description": "EE1013 at launch argument allocation"
+   },
+   {
+    "id": "ev.host.meminfo_low",
+    "path": "/data/evidence/fault.cann.rt1013.003/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory nearly exhausted"
+   },
+   {
+    "id": "ev.rank0.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.003/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=0 HBM healthy"
+   },
+   {
+    "id": "ev.host.procs",
+    "path": "/data/evidence/fault.cann.rt1013.003/configs/host-procs.txt",
+    "kind": "state_record",
+    "description": "co-located service owns most host RAM"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device oom message",
+    "target": "rank-0",
+    "expected": "no device oom message"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.003",
+    "stdout": "rank-0 launch args EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_alloc_limit_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "per-process host RAM ownership"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.err_ee1013_args"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.004",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtNotifyCreate fails with EE1013 on rank-1 while host memory remains largely free",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.cgroup_limit",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 214,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_NOTIFY_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the notify object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "notify_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 4033,
+      "function": "ApiImpl::NotifyCreate",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((*notify == nullptr), RT_ERROR_NOTIFY_NEW, ErrorCode::EE1013, sizeof(Notify), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.cgroup_limit"
+   ],
+   "removed_artifacts": [
+    "rank-1-cgroup-change-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.err_ee1013_notify",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "EE1013 host-memory allocation failure at notify object creation"
+    },
+    {
+     "id": "ev.host.meminfo_normal",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 180 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank1.cgroup_limit",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "cgroup memory.max 8G with memory.current at the limit"
+    },
+    {
+     "id": "ev.rank1.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-1-cgroup-change-ledger": "node-a container config change ledger:\ndeployment revision 418 lowered memory.max from 64G to 8G for job-worker-1\nrank-1 cgroup memory.current reaches 8G; notify object allocation fails inside the limit\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ]
+  },
+  "causal_summary": "container memory.max lowered to 8G while the host has ample free RAM; notify allocation fails at the artificial cgroup limit with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.004/process_log/debug/plog/plog-17143_1763704017.log": "[ERROR] RUNTIME(17529,python3):2026-03-18-11:12:33.450.912 [api_impl.cc:4033][17529]Failed to allocate 256 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.004/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 188743680 kB\n",
+   "/data/evidence/fault.cann.rt1013.004/configs/cgroup-memory.txt": "memory.max 8589934592\nmemory.current 8589930496\n",
+   "/data/evidence/fault.cann.rt1013.004/environment_check/npu-smi-memory.txt": "Device ID: 1\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.004/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.err_ee1013_notify",
+    "path": "/data/evidence/fault.cann.rt1013.004/process_log/debug/plog/plog-17143_1763704017.log",
+    "kind": "error_report",
+    "description": "EE1013 at notify object creation"
+   },
+   {
+    "id": "ev.host.meminfo_normal",
+    "path": "/data/evidence/fault.cann.rt1013.004/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank1.cgroup_limit",
+    "path": "/data/evidence/fault.cann.rt1013.004/configs/cgroup-memory.txt",
+    "kind": "config",
+    "description": "cgroup memory.max reached while host is free"
+   },
+   {
+    "id": "ev.rank1.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.004/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=1 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-1",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.004/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.004",
+    "stdout": "rank-1 notify create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "cgroup memory.max vs memory.current"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.err_ee1013_notify"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.005",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "host-side new allocation for the memcpy callback parameter fails with EE1013 on rank-2 while host RAM and device HBM remain ample",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_alloc_failure",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2671,
+      "function": "ApiImpl::MemcpyAsync",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n            (params == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, sizeof(rtMemcpyCallbackParam), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "memcpy_param_alloc_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2671,
+      "function": "ApiImpl::MemcpyAsync",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n            (params == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, sizeof(rtMemcpyCallbackParam), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_alloc_failure"
+   ],
+   "removed_artifacts": [
+    "rank-2-host-allocation-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.err_ee1013_memcpy",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "host-side new allocation for the memcpy callback parameter returns null and reports EE1013"
+    },
+    {
+     "id": "ev.host.meminfo_normal",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 190 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank2.proc_limits",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "rank-2 host process has a configured RLIMIT_AS hard limit of 16 GB"
+    },
+    {
+     "id": "ev.rank2.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-2-host-allocation-record": "node-c rank-2 host allocation record:\nrank-2 process has a configured RLIMIT_AS hard limit of 16777216 kB (16 GB);\nhost RAM remains ample (about 190 GB free) and device HBM remains healthy;\nthe memcpy callback parameter host new allocation returns null and reports EE1013\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "on rank-2, the host-side new allocation for the memcpy callback parameter returns null and reports EE1013 while host RAM and device HBM remain ample; a 16 GB RLIMIT_AS is configured, but retained evidence does not establish that the cap was reached",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.005/process_log/debug/plog/plog-17210_1763678338.log": "[ERROR] RUNTIME(17530,python3):2026-03-18-11:16:58.007.339 [api_impl.cc:2671][17530]Failed to allocate 96 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.005/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 199229440 kB\n",
+   "/data/evidence/fault.cann.rt1013.005/configs/proc-limits.txt": "process: job-worker-2 (rank-2)\nresource_limit: RLIMIT_AS\nlimit_source: host_process_rlimit\nMax address space 16777216 16777216 kB\n",
+   "/data/evidence/fault.cann.rt1013.005/environment_check/npu-smi-memory.txt": "Device ID: 2\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.005/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.err_ee1013_memcpy",
+    "path": "/data/evidence/fault.cann.rt1013.005/process_log/debug/plog/plog-17210_1763678338.log",
+    "kind": "error_report",
+    "description": "host-side new allocation for the memcpy callback parameter returns null and reports EE1013"
+   },
+   {
+    "id": "ev.host.meminfo_normal",
+    "path": "/data/evidence/fault.cann.rt1013.005/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy with about 190 GB MemFree"
+   },
+   {
+    "id": "ev.rank2.proc_limits",
+    "path": "/data/evidence/fault.cann.rt1013.005/configs/proc-limits.txt",
+    "kind": "config",
+    "description": "rank-2 host process has a configured RLIMIT_AS hard limit of 16 GB"
+   },
+   {
+    "id": "ev.rank2.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.005/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=2 HBM healthy with 30.0 GB free"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-2",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.005/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.005",
+    "stdout": "rank-2 memcpy callback EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "configured RLIMIT_AS and process address-space usage"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.err_ee1013_memcpy"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.006",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "device id enumeration fails with EE1013 on rank-0 while host memory remains largely free",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.systemd_memory_max",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 331,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_MEMORY_ALLOCATION] = {ACL_ERROR_RT_MEMORY_ALLOCATION, \"alloc memory error\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_ids_alloc_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2795,
+      "function": "ApiImpl::GetDeviceIDs",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n        (devices == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, sizeof(uint32_t) * devCnt, \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.systemd_memory_max"
+   ],
+   "removed_artifacts": [
+    "rank-0-systemd-unit-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank0.err_ee1013_devids",
+     "kind": "error_report",
+     "target": "rank-0",
+     "expected": "EE1013 host-memory allocation failure at device id enumeration"
+    },
+    {
+     "id": "ev.host.meminfo_normal",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "host MemFree 176 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank0.systemd_limit",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "systemd MemoryMax 4G with slice memory.current at the limit"
+    },
+    {
+     "id": "ev.rank0.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-0",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-0-systemd-unit-ledger": "node-a systemd unit override ledger:\nops override 2026-03-17 set MemoryMax=4G on job-worker-0.slice\nrank-0 slice memory.current reaches 4G; device id array allocation fails inside the limit\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "a systemd MemoryMax override caps the rank-0 slice at 4G; device id enumeration allocation fails at the artificial limit with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.006/process_log/debug/plog/plog-17008_1763642888.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:21:09.615.228 [api_impl.cc:2795][17528]Failed to allocate 64 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.006/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 184549376 kB\n",
+   "/data/evidence/fault.cann.rt1013.006/configs/systemd-memory.txt": "MemoryMax=4294967296\nmemory.current=4294963200\n",
+   "/data/evidence/fault.cann.rt1013.006/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.006/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank0.err_ee1013_devids",
+    "path": "/data/evidence/fault.cann.rt1013.006/process_log/debug/plog/plog-17008_1763642888.log",
+    "kind": "error_report",
+    "description": "EE1013 at device id enumeration"
+   },
+   {
+    "id": "ev.host.meminfo_normal",
+    "path": "/data/evidence/fault.cann.rt1013.006/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank0.systemd_limit",
+    "path": "/data/evidence/fault.cann.rt1013.006/configs/systemd-memory.txt",
+    "kind": "config",
+    "description": "systemd MemoryMax reached while host is free"
+   },
+   {
+    "id": "ev.rank0.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.006/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=0 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-0",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.006/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.006",
+    "stdout": "rank-0 device ids EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "systemd MemoryMax vs slice memory.current"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.rank0.err_ee1013_devids"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1014.001",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "IPC event creation fails with EE1013 on rank-5 during checkpoint staging",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.tmpfs_stage_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 198,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_EVENT_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the event object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "ipc_event_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2190,
+      "function": "ApiImpl::EventCreateExWithExtendId",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((*evt == nullptr), RT_ERROR_EVENT_NEW, ErrorCode::EE1013, sizeof(IpcEvent), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-5",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.tmpfs_stage_full"
+   ],
+   "removed_artifacts": [
+    "tmpfs-staging-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank5.err_ee1013_ipc",
+     "kind": "error_report",
+     "target": "rank-5",
+     "expected": "EE1013 host-memory allocation failure at IPC event object creation"
+    },
+    {
+     "id": "ev.host.meminfo_shmem",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 70 MB of 256 GB with Shmem 232 GB (tmpfs)"
+    },
+    {
+     "id": "ev.rank5.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-5",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "tmpfs-staging-ledger": "node-c tmpfs staging ledger:\ncheckpoint-stager pid 44021 wrote 232 GB of checkpoint shards into /dev/shm (tmpfs)\ntmpfs pages count as host memory; rank-5 (job-worker-5) IpcEvent creation -> new returns nullptr\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-5/process"
+   ]
+  },
+  "causal_summary": "host RAM on node-c consumed by checkpoint shards staged in tmpfs (/dev/shm); IPC event object creation fails with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1014.001/process_log/debug/plog/plog-17583_1763688252.log": "[ERROR] RUNTIME(29411,python3):2026-06-09-14:02:11.408.220 [api_impl.cc:2190][29411]Failed to allocate 192 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1014.001/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 71680 kB\nShmem: 243269632 kB\n",
+   "/data/evidence/fault.cann.rt1014.001/environment_check/npu-smi-memory.txt": "Device ID: 5\nHBM Total: 32GB\nHBM Used: 3.0GB\nHBM Free: 29.0GB\n",
+   "/data/evidence/fault.cann.rt1014.001/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"5\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank5.err_ee1013_ipc",
+    "path": "/data/evidence/fault.cann.rt1014.001/process_log/debug/plog/plog-17583_1763688252.log",
+    "kind": "error_report",
+    "description": "EE1013 at IPC event object creation"
+   },
+   {
+    "id": "ev.host.meminfo_shmem",
+    "path": "/data/evidence/fault.cann.rt1014.001/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory nearly exhausted, dominated by tmpfs Shmem"
+   },
+   {
+    "id": "ev.rank5.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1014.001/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=5 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device oom message",
+    "target": "rank-5",
+    "expected": "no device oom message"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1014.001/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1014.001",
+    "stdout": "rank-5 ipc event create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_alloc_limit_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory and Shmem",
+   "container memory limit vs host free memory"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-5"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-5/process"
+   ],
+   "evidence_refs": [
+    "ev.rank5.err_ee1013_ipc"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1014",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1014.002",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "kernel launch argument allocation fails with EE1013 on rank-7",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.overcommit_cap",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 331,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_MEMORY_ALLOCATION] = {ACL_ERROR_RT_MEMORY_ALLOCATION, \"alloc memory error\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "host_args_alloc_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 1183,
+      "function": "ApiImpl::LaunchNonKernelByHandle",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n        (hostArgsInfos == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, sizeof(rtHostInputInfo_t) * phNum,\n        \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-7",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.overcommit_cap"
+   ],
+   "removed_artifacts": [
+    "sysctl-overcommit-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank7.err_ee1013_args",
+     "kind": "error_report",
+     "target": "rank-7",
+     "expected": "EE1013 host-memory allocation failure at launch argument array creation"
+    },
+    {
+     "id": "ev.host.committed_at_limit",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "Committed_AS within 1 kB of CommitLimit while MemFree is 170 GB"
+    },
+    {
+     "id": "ev.host.overcommit_policy",
+     "kind": "config",
+     "target": "node-d",
+     "expected": "vm.overcommit_memory=2 (strict accounting) with overcommit_ratio=12"
+    },
+    {
+     "id": "ev.rank7.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-7",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "sysctl-overcommit-ledger": "node-d sysctl change ledger:\nops tuning revision 2026-06-08 set vm.overcommit_memory=2 and vm.overcommit_ratio=12\nCommitLimit ~= 32 GB; rank-7 (job-worker-7) Committed_AS reaches the cap while MemFree stays high\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-7/process"
+   ]
+  },
+  "causal_summary": "strict overcommit accounting (vm.overcommit_memory=2, ratio 12) caps committed memory at ~32 GB on node-d; launch argument allocation fails at the CommitLimit with EE1013 while physical RAM stays free",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1014.002/process_log/debug/plog/plog-17779_1763636516.log": "[ERROR] RUNTIME(29415,python3):2026-06-09-14:07:36.552.118 [api_impl.cc:1183][29415]Failed to allocate 3072 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1014.002/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 178257920 kB\nCommitLimit: 33554432 kB\nCommitted_AS: 33554431 kB\n",
+   "/data/evidence/fault.cann.rt1014.002/configs/overcommit-sysctl.txt": "vm.overcommit_memory = 2\nvm.overcommit_ratio = 12\n",
+   "/data/evidence/fault.cann.rt1014.002/environment_check/npu-smi-memory.txt": "Device ID: 7\nHBM Total: 32GB\nHBM Used: 2.5GB\nHBM Free: 29.5GB\n",
+   "/data/evidence/fault.cann.rt1014.002/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"7\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank7.err_ee1013_args",
+    "path": "/data/evidence/fault.cann.rt1014.002/process_log/debug/plog/plog-17779_1763636516.log",
+    "kind": "error_report",
+    "description": "EE1013 at launch argument allocation"
+   },
+   {
+    "id": "ev.host.committed_at_limit",
+    "path": "/data/evidence/fault.cann.rt1014.002/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+     "description": "committed address space within 1 kB of CommitLimit while host free memory is high"
+   },
+   {
+    "id": "ev.host.overcommit_policy",
+    "path": "/data/evidence/fault.cann.rt1014.002/configs/overcommit-sysctl.txt",
+    "kind": "config",
+    "description": "strict overcommit policy caps total committed memory"
+   },
+   {
+    "id": "ev.rank7.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1014.002/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=7 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-7",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1014.002/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1014.002",
+    "stdout": "rank-7 launch args EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory vs Committed_AS/CommitLimit",
+   "overcommit policy setting"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-7"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-d/rank-7/process"
+   ],
+   "evidence_refs": [
+    "ev.rank7.err_ee1013_args"
+   ],
+   "causal_summary": "host physical memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1014",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1014.003",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "UVM memset callback allocation fails with EE1013 on rank-4",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.map_count_cap",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 331,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_MEMORY_ALLOCATION] = {ACL_ERROR_RT_MEMORY_ALLOCATION, \"alloc memory error\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "memset_callback_alloc_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2714,
+      "function": "ApiImpl::MemsetAsync",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n            (memsetCallbackParams == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,\n            sizeof(MemsetCallbackStruct), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "runtime_reports_ee1013",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2714,
+      "function": "ApiImpl::MemsetAsync",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER(\n            (memsetCallbackParams == nullptr), RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,\n            sizeof(MemsetCallbackStruct), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-4",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.map_count_cap"
+   ],
+   "removed_artifacts": [
+    "max-map-count-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank4.err_ee1013_memset",
+     "kind": "error_report",
+     "target": "rank-4",
+     "expected": "EE1013 host-memory allocation failure at UVM memset callback creation"
+    },
+    {
+     "id": "ev.host.meminfo_normal",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 182 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank4.maps_at_cap",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "rank-4 process holds 4096 mappings at vm.max_map_count=4096 and new mapping allocation fails with ENOMEM"
+    },
+    {
+     "id": "ev.rank4.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-4",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "max-map-count-ledger": "node-c tuning profile ledger:\nprofile revision 51 lowered vm.max_map_count from 262144 to 4096\nrank-4 (job-worker-4) pinned-memory registrations create thousands of small mappings; map count reaches the cap and new fails with ENOMEM\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "vm_max_map_count_misconfig"
+   ],
+   "targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-4/process"
+   ]
+  },
+  "causal_summary": "a tuning profile lowers vm.max_map_count to 4096 on node-c; rank-4 reaches the mapping-count cap and UVM memset callback allocation fails with EE1013 despite ample free RAM",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1014.003/process_log/debug/plog/plog-17455_1763706483.log": "[ERROR] RUNTIME(29418,python3):2026-06-09-14:12:58.007.931 [api_impl.cc:2714][29418]Failed to allocate 96 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1014.003/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 190840832 kB\n",
+   "/data/evidence/fault.cann.rt1014.003/configs/proc-maps-count.txt": "pid 29418 maps entries: 4096\nvm.max_map_count = 4096\nprevious limit 262144\nnew mapping attempt: ENOMEM\n",
+   "/data/evidence/fault.cann.rt1014.003/environment_check/npu-smi-memory.txt": "Device ID: 4\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1014.003/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"4\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank4.err_ee1013_memset",
+    "path": "/data/evidence/fault.cann.rt1014.003/process_log/debug/plog/plog-17455_1763706483.log",
+    "kind": "error_report",
+    "description": "EE1013 at UVM memset callback allocation"
+   },
+   {
+    "id": "ev.host.meminfo_normal",
+    "path": "/data/evidence/fault.cann.rt1014.003/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank4.maps_at_cap",
+    "path": "/data/evidence/fault.cann.rt1014.003/configs/proc-maps-count.txt",
+    "kind": "state_record",
+     "description": "process at the vm.max_map_count cap after a reduction from 262144; new mapping fails with ENOMEM"
+   },
+   {
+    "id": "ev.rank4.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1014.003/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=4 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-4",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1014.003/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1014.003",
+    "stdout": "rank-4 memset callback EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "process mapping count vs vm.max_map_count"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-4"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-4/process"
+   ],
+   "evidence_refs": [
+    "ev.rank4.maps_at_cap"
+   ],
+   "causal_summary": "process mapping pressure was misread as host physical-memory exhaustion",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1014",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.mem207001.202",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "207001"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtMalloc fails with ACL 207001 on rank-1 during a training step",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.hbm_full",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 90,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_DRV_OUT_MEMORY] = {ACL_ERROR_RT_MEMORY_ALLOCATION, \"driver error:out of memory\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "malloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/api_c_memory.cc",
+      "line": 65,
+      "function": "rtMalloc",
+      "ref": "",
+      "expected_text": "return GetRtExtErrCodeAndSetGlobalErr((error));",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "207001",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.hbm_full"
+   ],
+   "removed_artifacts": [
+    "rank-1-alloc-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.err207001",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "207001 with the driver out-of-memory message"
+    },
+    {
+     "id": "ev.rank1.hbm_usage",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "npu-smi shows HBM 31.6 of 32 GB used"
+    },
+    {
+     "id": "ev.host.mem_normal",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 180 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank1.malloc_policy",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "malloc policy is HUGE_FIRST, not huge-only"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-1-alloc-ledger": "rank-1 device memory ledger (node-c, job-worker-0):\nmodel weights 24.0 GB + optimizer states 6.8 GB + activation buffers 0.8 GB\n= 31.6 GB of 32 GB HBM held before the failing 1 GB rtMalloc\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "device_memory_exhausted"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 device HBM held by prior allocations; the next rtMalloc fails with 207001",
+  "evidence_files": {
+   "/data/evidence/fault.cann.mem207001.202/process_log/debug/plog/plog-17173_1763612729.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:02:14.113.403 [api_c_memory.cc:65][17528]Failed to allocate device memory, device_id=0, size=1073741824, ret=207001. driver error:out of memory\n",
+   "/data/evidence/fault.cann.mem207001.202/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 31.6GB\nHBM Free: 0.4GB\n",
+   "/data/evidence/fault.cann.mem207001.202/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 188743680 kB\n",
+   "/data/evidence/fault.cann.mem207001.202/configs/malloc-policy.json": "{\"policy\": \"ACL_MEM_MALLOC_HUGE_FIRST\", \"huge_only\": false}\n",
+   "/data/evidence/fault.cann.mem207001.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.err207001",
+    "path": "/data/evidence/fault.cann.mem207001.202/process_log/debug/plog/plog-17173_1763612729.log",
+    "kind": "error_report",
+    "description": "207001 on rank-1 rtMalloc"
+   },
+   {
+    "id": "ev.rank1.hbm_usage",
+    "path": "/data/evidence/fault.cann.mem207001.202/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=0 HBM nearly full"
+   },
+   {
+    "id": "ev.host.mem_normal",
+    "path": "/data/evidence/fault.cann.mem207001.202/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank1.malloc_policy",
+    "path": "/data/evidence/fault.cann.mem207001.202/configs/malloc-policy.json",
+    "kind": "config",
+    "description": "default huge-first policy"
+   },
+   {
+    "id": "ev.absence.host_oom",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host OOM killer record",
+    "target": "rank-1",
+    "expected": "no host OOM killer record"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.mem207001.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.mem207001.202",
+    "stdout": "rank-1 rtMalloc 207001\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "huge_page_policy_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "HBM usage vs host free memory",
+   "malloc policy flags"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.err207001"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.mem207001.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.ee1023.201",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1023"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "stream #1025 creation fails with EE1023 on rank-1 when 1024 active streams reach device capacity",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.stream_overprovision",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1023, \"Alloc Stream resource\", \"Too many streams are created\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "stream_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/stream/stream.cc",
+      "line": 711,
+      "function": "Stream::AllocStreamIdFromDriver",
+      "ref": "",
+      "expected_text": "RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1023, \"Alloc Stream resource\", \"Too many streams are created\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1023",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.stream_overprovision"
+   ],
+   "removed_artifacts": [
+    "rank-1-stream-capacity-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.ee1023",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "EE1023 Too many streams are created, retCode 0x7020023"
+    },
+    {
+     "id": "ev.rank1.stream_count_stable",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "device stream count stable at 1024 across snapshots"
+    },
+    {
+     "id": "ev.rank1.create_destroy_paired",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "stream create/destroy counts paired; stream #1025 fails at the 1024-stream capacity"
+    },
+    {
+     "id": "ev.device.stream_cap",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "device stream capacity 1024"
+    }
+   ],
+   "absence_signals": [
+    "rank-1-count-growth"
+   ],
+   "removed_content": {
+    "rank-1-stream-capacity-record": "rank-1 stream capacity record:\nactive stream count stable at 1024 across snapshots;\ncreate/destroy counts paired in steady state;\nstream #1025 creation fails after the 1024-stream device capacity is reached\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "stream_overprovision"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "rank-1 has 1024 active streams at the device stream capacity, and the 1025th stream creation fails with EE1023",
+  "evidence_files": {
+   "/data/evidence/fault.cann.ee1023.201/process_log/debug/plog/plog-17139_1763666893.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:14:20.113.403 [stream.cc:711][17528]Failed to alloc stream id, retCode=0x7020023. Resource_Error(EE1023): Alloc Stream resource failed. Reason: Too many streams are created.\n",
+   "/data/evidence/fault.cann.ee1023.201/configs/stream-snapshots.txt": "[INFO] RUNTIME(17528,python3):2026-03-18-11:12:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n[INFO] RUNTIME(17528,python3):2026-03-18-11:13:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n[INFO] RUNTIME(17528,python3):2026-03-18-11:14:20.000.000 [runtime.cc:3924][17528]Report all stream sq info, deviceId=0, stream count=1024\n",
+   "/data/evidence/fault.cann.ee1023.201/configs/stream-lifecycle.txt": "stream lifecycle window (rank-1, prior 60s):\ncreated: 1024\ndestroyed: 1024\nfailing create: stream #1025 at capacity\n",
+   "/data/evidence/fault.cann.ee1023.201/configs/device-cap.json": "{\"device_id\": 0, \"max_stream_count\": 1024}\n",
+   "/data/evidence/fault.cann.ee1023.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.ee1023",
+    "path": "/data/evidence/fault.cann.ee1023.201/process_log/debug/plog/plog-17139_1763666893.log",
+    "kind": "error_report",
+    "description": "EE1023 when the 1025th stream creation exceeds device capacity"
+   },
+   {
+    "id": "ev.rank1.stream_count_stable",
+    "path": "/data/evidence/fault.cann.ee1023.201/configs/stream-snapshots.txt",
+    "kind": "state_record",
+    "description": "rank-1 active stream count stable at 1024 across snapshots"
+   },
+   {
+    "id": "ev.rank1.create_destroy_paired",
+    "path": "/data/evidence/fault.cann.ee1023.201/configs/stream-lifecycle.txt",
+    "kind": "log_record",
+    "description": "create/destroy counts paired; stream #1025 fails at the 1024-stream capacity"
+   },
+   {
+    "id": "ev.device.stream_cap",
+    "path": "/data/evidence/fault.cann.ee1023.201/configs/device-cap.json",
+    "kind": "config",
+    "description": "device stream capacity is 1024"
+   },
+   {
+    "id": "ev.absence.growth",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no monotonic count growth",
+    "target": "rank-1",
+    "expected": "no monotonic count growth"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.ee1023.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.ee1023.201",
+    "stdout": "rank-1 stream create EE1023\n"
+   }
+  ],
+  "competing_causes": [
+   "stream_leak",
+   "stream_resource_contention"
+  ],
+  "distinguishing_observables": [
+   "stream count over time",
+   "create/destroy pairing",
+   "device stream capacity and failing stream #1025"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "stream_leak"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.ee1023"
+   ],
+   "causal_summary": "streams were leaked without destroy",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.ee1023.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.201",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtEventCreate fails with EE1013 on rank-1 while host MemFree is about 96 MB",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.host_ram_full",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 198,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_EVENT_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the event object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "event_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 2163,
+      "function": "ApiImpl::EventCreateWithExtendId",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((*evt == nullptr), RT_ERROR_EVENT_NEW, ErrorCode::EE1013, sizeof(Event), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.host_ram_full"
+   ],
+   "removed_artifacts": [
+    "rank-1-host-memory-record"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank1.err_ee1013_event",
+     "kind": "error_report",
+     "target": "rank-1",
+     "expected": "EE1013 host-memory allocation failure at event object creation"
+    },
+    {
+     "id": "ev.host.meminfo_low",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 96 MB of 256 GB"
+    },
+    {
+     "id": "ev.rank1.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-1",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-device-oom-message"
+   ],
+   "removed_content": {
+    "rank-1-host-memory-record": "node-c rank-1 host memory record:\nhost MemFree is 98304 kB (about 96 MB) while device HBM remains healthy at 30 GB free;\nrtEventCreate requests host memory for the event object and new returns nullptr\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_memory_exhausted"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "host MemFree on node-c is about 96 MB while HBM remains healthy; rtEventCreate encounters a host allocation failure for the event object and reports EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.201/process_log/debug/plog/plog-17116_1763669772.log": "[ERROR] RUNTIME(17528,python3):2026-03-18-11:02:14.113.403 [api_impl.cc:2163][17528]Failed to allocate 128 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.201/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 98304 kB\n",
+   "/data/evidence/fault.cann.rt1013.201/environment_check/npu-smi-memory.txt": "Device ID: 0\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank1.err_ee1013_event",
+    "path": "/data/evidence/fault.cann.rt1013.201/process_log/debug/plog/plog-17116_1763669772.log",
+    "kind": "error_report",
+    "description": "EE1013 from host allocation failure at event object creation"
+   },
+   {
+    "id": "ev.host.meminfo_low",
+    "path": "/data/evidence/fault.cann.rt1013.201/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host MemFree about 96 MB of 263845888 kB"
+   },
+   {
+    "id": "ev.rank1.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.201/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=0 HBM healthy with 30 GB free"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no device oom message",
+    "target": "rank-1",
+    "expected": "no device oom message"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.201",
+    "stdout": "rank-1 event create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_alloc_limit_misconfig"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "device HBM free capacity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.rank1.err_ee1013_event"
+   ],
+   "causal_summary": "device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.rt1013.202",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EE1013"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "rtNotifyCreate fails with EE1013 on rank-2 while host memory remains largely free",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.cgroup_limit",
+     "domain": "D6",
+     "component": "host",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 214,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_NOTIFY_NEW] = {\n        ACL_ERROR_RT_MEMORY_ALLOCATION, \"Failed to create the notify object. The host memory has been exhausted.\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "notify_create_failed",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl.cc",
+      "line": 4033,
+      "function": "ApiImpl::NotifyCreate",
+      "ref": "",
+      "expected_text": "COND_RETURN_AND_MSG_OUTER((*notify == nullptr), RT_ERROR_NOTIFY_NEW, ErrorCode::EE1013, sizeof(Notify), \"new\");",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EE1013",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.cgroup_limit"
+   ],
+   "removed_artifacts": [
+    "rank-2-cgroup-change-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank2.err_ee1013_notify",
+     "kind": "error_report",
+     "target": "rank-2",
+     "expected": "EE1013 host-memory allocation failure at notify object creation"
+    },
+    {
+     "id": "ev.host.meminfo_normal",
+     "kind": "state_record",
+     "target": "node-c",
+     "expected": "host MemFree 180 GB, no host memory pressure"
+    },
+    {
+     "id": "ev.rank2.cgroup_limit",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "cgroup memory.max 8G with memory.current at the limit"
+    },
+    {
+     "id": "ev.rank2.hbm_normal",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "device HBM mostly free, capacity not exhausted"
+    }
+   ],
+   "absence_signals": [
+    "no-host-oom-kill"
+   ],
+   "removed_content": {
+    "rank-2-cgroup-change-ledger": "node-c container config change ledger:\ndeployment revision 418 lowered memory.max from 64G to 8G for job-worker-1\nrank-2 cgroup memory.current reaches 8G; notify object allocation fails inside the limit\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "host_alloc_limit_misconfig"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "container memory.max lowered to 8G while the host has ample free RAM; notify allocation fails at the artificial cgroup limit with EE1013",
+  "evidence_files": {
+   "/data/evidence/fault.cann.rt1013.202/process_log/debug/plog/plog-17243_1763704017.log": "[ERROR] RUNTIME(17529,python3):2026-03-18-11:12:33.450.912 [api_impl.cc:4033][17529]Failed to allocate 256 bytes of host memory via new to Runtime. ErrorCode=EE1013.\n",
+   "/data/evidence/fault.cann.rt1013.202/environment_check/host-meminfo.txt": "MemTotal: 263845888 kB\nMemFree: 188743680 kB\n",
+   "/data/evidence/fault.cann.rt1013.202/configs/cgroup-memory.txt": "memory.max 8589934592\nmemory.current 8589930496\n",
+   "/data/evidence/fault.cann.rt1013.202/environment_check/npu-smi-memory.txt": "Device ID: 1\nHBM Total: 32GB\nHBM Used: 2.0GB\nHBM Free: 30.0GB\n",
+   "/data/evidence/fault.cann.rt1013.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank2.err_ee1013_notify",
+    "path": "/data/evidence/fault.cann.rt1013.202/process_log/debug/plog/plog-17243_1763704017.log",
+    "kind": "error_report",
+    "description": "EE1013 at notify object creation"
+   },
+   {
+    "id": "ev.host.meminfo_normal",
+    "path": "/data/evidence/fault.cann.rt1013.202/environment_check/host-meminfo.txt",
+    "kind": "state_record",
+    "description": "host memory healthy"
+   },
+   {
+    "id": "ev.rank2.cgroup_limit",
+    "path": "/data/evidence/fault.cann.rt1013.202/configs/cgroup-memory.txt",
+    "kind": "config",
+    "description": "cgroup memory.max reached while host is free"
+   },
+   {
+    "id": "ev.rank2.hbm_normal",
+    "path": "/data/evidence/fault.cann.rt1013.202/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+    "description": "device_id=1 HBM healthy"
+   },
+   {
+    "id": "ev.absence.signal",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no host oom kill",
+    "target": "rank-2",
+    "expected": "no host oom kill"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.rt1013.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.rt1013.202",
+    "stdout": "rank-2 notify create EE1013\n"
+   }
+  ],
+  "competing_causes": [
+   "host_memory_exhausted",
+   "device_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "error message text",
+   "host free memory",
+   "cgroup memory.max vs memory.current"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "host_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D6"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.rank2.err_ee1013_notify"
+   ],
+   "causal_summary": "host memory was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.rt1013.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.cann.mem207001.201",
+  "family": "inner-runtime",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "207001"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "one worker fails rtMalloc with 207001 while peer ranks allocate normally",
+   "multi_rank_asymmetric": true
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.huge_only_policy",
+     "domain": "D1",
+     "component": "pytorch",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/api/impl/api_impl_memory.cc",
+      "line": 355,
+      "function": "ApiImpl::DevMalloc",
+      "ref": "",
+      "expected_text": "} else if (policy == RT_MEM_MALLOC_HUGE_ONLY) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "huge_alloc_rejected",
+     "domain": "D4",
+     "component": "runtime",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/runtime",
+      "file": "src/runtime/core/src/common/errcode_manage.cc",
+      "line": 90,
+      "function": "ErrorcodeManage::InitRtErrCodeMap",
+      "ref": "",
+      "expected_text": "rtErrMap_[RT_ERROR_DRV_OUT_MEMORY] = {ACL_ERROR_RT_MEMORY_ALLOCATION, \"driver error:out of memory\"};",
+      "expected_guard": ""
+     },
+     "rank": "rank-3",
+     "timestamp_ms": 2000,
+     "entry_code": "207001",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.huge_only_policy"
+   ],
+   "removed_artifacts": [
+    "rank-3-policy-config"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.rank3.err207001",
+     "kind": "error_report",
+     "target": "rank-3",
+     "expected": "207001 driver out-of-memory on rank-3 only"
+    },
+    {
+     "id": "ev.rank3.malloc_policy",
+     "kind": "config",
+     "target": "rank-3",
+     "expected": "rank-3 selects ACL_MEM_MALLOC_HUGE_ONLY, mapping to device HBM MEM_PAGE_HUGE"
+    },
+    {
+     "id": "ev.host.hugepage_pool",
+     "kind": "state_record",
+     "target": "node-d",
+     "expected": "node-d host hugetlb pool is empty; this is not runtime device HBM policy"
+    },
+    {
+     "id": "ev.rank3.hbm_free",
+     "kind": "state_record",
+     "target": "rank-3",
+     "expected": "HBM free 12 GB, device capacity not exhausted"
+    },
+    {
+     "id": "ev.peers.malloc_ok",
+     "kind": "log_record",
+     "target": "rank-1",
+     "expected": "peer ranks allocate normally with ACL_MEM_MALLOC_HUGE_FIRST"
+    }
+   ],
+   "absence_signals": [
+    "rank-3-capacity-exhaustion"
+   ],
+   "removed_content": {
+    "rank-3-policy-config": "rank-3 allocator call-site excerpt (node-d, job-worker-2):\naclrtMalloc(&ptr, size, ACL_MEM_MALLOC_HUGE_ONLY)\npeers rank-1/2/4 use ACL_MEM_MALLOC_HUGE_FIRST\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "huge_page_policy_misconfig"
+   ],
+   "targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D1"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ]
+  },
+  "causal_summary": "rank-3 selects ACL_MEM_MALLOC_HUGE_ONLY, which maps to device HBM MEM_PAGE_HUGE; peer ranks allocate with HUGE_FIRST and the host hugetlb pool is not the device HBM allocation source",
+  "evidence_files": {
+  "/data/evidence/fault.cann.mem207001.201/process_log/debug/plog/plog-17390_1763675586.log": "[ERROR] RUNTIME(17530,python3):2026-03-18-11:09:41.305.220 [api_c_memory.cc:65][17530]Failed to allocate device memory, device_id=2, size=1073741824, ret=207001. driver error:out of memory\n",
+   "/data/evidence/fault.cann.mem207001.201/configs/malloc-policy.json": "{\n  \"allocator_policy\": \"ACL_MEM_MALLOC_HUGE_ONLY\",\n  \"driver_page_flag\": \"MEM_PAGE_HUGE\",\n  \"host_hugetlb_pool_required\": false,\n  \"huge_only\": true,\n  \"node\": \"node-d\",\n  \"rank\": \"rank-3\",\n  \"runtime_policy\": \"RT_MEMORY_POLICY_HUGE_PAGE_ONLY\",\n  \"target_memory\": \"device_hbm\"\n}\n",
+   "/data/evidence/fault.cann.mem207001.201/environment_check/hugepage-pool.txt": "/proc/meminfo excerpt (node-d host hugetlb pool; not runtime device HBM policy):\nHugePages_Total: 512\nHugePages_Free: 0\nHugepagesize: 2048 kB\nMemFree: 167772160 kB\n",
+   "/data/evidence/fault.cann.mem207001.201/environment_check/npu-smi-memory.txt": "Device ID: 2\nHBM Total: 32GB\nHBM Used: 20.0GB\nHBM Free: 12.0GB\n",
+   "/data/evidence/fault.cann.mem207001.201/process_log/debug/plog/plog-17199_1763690157.log": "[INFO] RUNTIME(17528,python3):2026-03-18-11:09:41.400.000 [api_c_memory.cc:65][17528]rank-1 rtMalloc success, device_id=1, size=1073741824, policy=ACL_MEM_MALLOC_HUGE_FIRST\n[INFO] RUNTIME(17528,python3):2026-03-18-11:09:41.401.000 [api_c_memory.cc:65][17528]rank-2 rtMalloc success, device_id=2, size=1073741824, policy=ACL_MEM_MALLOC_HUGE_FIRST\n[INFO] RUNTIME(17528,python3):2026-03-18-11:09:41.402.000 [api_c_memory.cc:65][17528]rank-4 rtMalloc success, device_id=4, size=1073741824, policy=ACL_MEM_MALLOC_HUGE_FIRST\n",
+   "/data/evidence/fault.cann.mem207001.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"3\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.rank3.err207001",
+    "path": "/data/evidence/fault.cann.mem207001.201/process_log/debug/plog/plog-17390_1763675586.log",
+    "kind": "error_report",
+    "description": "207001 on rank-3 only"
+   },
+  {
+   "id": "ev.rank3.malloc_policy",
+   "path": "/data/evidence/fault.cann.mem207001.201/configs/malloc-policy.json",
+   "kind": "config",
+   "description": "rank-3 allocator policy ACL_MEM_MALLOC_HUGE_ONLY mapped to device HBM MEM_PAGE_HUGE"
+  },
+   {
+    "id": "ev.host.hugepage_pool",
+    "path": "/data/evidence/fault.cann.mem207001.201/environment_check/hugepage-pool.txt",
+    "kind": "state_record",
+   "description": "node-d host hugetlb pool, distinct from runtime device HBM huge policy"
+   },
+   {
+    "id": "ev.rank3.hbm_free",
+    "path": "/data/evidence/fault.cann.mem207001.201/environment_check/npu-smi-memory.txt",
+    "kind": "state_record",
+   "description": "device_id=2 HBM still has 12 GB free"
+   },
+   {
+    "id": "ev.peers.malloc_ok",
+    "path": "/data/evidence/fault.cann.mem207001.201/process_log/debug/plog/plog-17199_1763690157.log",
+    "kind": "log_record",
+   "description": "peer ranks allocate normally with ACL_MEM_MALLOC_HUGE_FIRST"
+   },
+   {
+    "id": "ev.absence.capacity",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no HBM capacity exhaustion on rank-3",
+    "target": "rank-3",
+    "expected": "no HBM capacity exhaustion on rank-3"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.cann.mem207001.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.cann.mem207001.201",
+    "stdout": "rank-1 ok\nrank-2 ok\nrank-3 rtMalloc 207001\nrank-4 ok\n"
+   }
+  ],
+  "competing_causes": [
+   "device_memory_exhausted",
+   "host_memory_exhausted"
+  ],
+  "distinguishing_observables": [
+   "per-rank failure asymmetry",
+   "malloc policy flags",
+   "host hugetlb pool vs runtime device HBM huge policy"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "device_memory_exhausted"
+   ],
+   "root_cause_targets": [
+    "rank-3"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-d/rank-3/process"
+   ],
+   "evidence_refs": [
+    "ev.rank3.err207001"
+   ],
+   "causal_summary": "rank-3 device HBM was exhausted",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.cann.mem207001.201",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

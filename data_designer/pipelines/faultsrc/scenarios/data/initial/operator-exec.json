@@ -1,0 +1,790 @@
+[
+ {
+  "scenario_id": "fault.opaq.m04.001",
+  "family": "operator-exec",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "aclnn.matmul.param_invalid"
+   ],
+   "observed_scope": "single-operator-call",
+   "summary": "MatMul workspace-size fails with ACLNN_ERR_PARAM_INVALID for the rank-0 self tensor on DAV_2201 before executor creation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.zero_rank_self_contract",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 196,
+      "function": "CheckShapeValid",
+      "ref": "",
+      "expected_text": "OP_LOGE(ACLNN_ERR_PARAM_INVALID, \"Matmul does not support %s, %s\", op::ToString(selfShape).GetString(),\n                op::ToString(mat2Shape).GetString());",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "matmul_param_invalid",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 907,
+      "function": "aclnnMatmulGetWorkspaceSize",
+      "ref": "",
+      "expected_text": "CHECK_RET(ret == ACLNN_SUCCESS, ret);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "aclnn.matmul.param_invalid",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.zero_rank_self_contract"
+   ],
+   "removed_artifacts": [
+    "sealed-zero-rank-self-contract"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.op_call",
+     "kind": "error_report",
+     "target": "matmul-op",
+     "expected": "workspace-size call returns ACLNN_ERR_PARAM_INVALID"
+    },
+    {
+     "id": "ev.tensor_contract",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "self rank is 0 while mat2 is rank 2"
+    },
+    {
+     "id": "ev.platform",
+     "kind": "config",
+     "target": "matmul-op",
+     "expected": "DAV_2201 supports the requested dtype and format"
+    },
+    {
+     "id": "ev.absence",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "workspace-size state record shows dtype/format valid, K-axis and broadcast checks not entered, and only workspace-size stage entered"
+    }
+   ],
+   "absence_signals": [
+    "dtype-and-format-valid",
+    "k-axis-check-not-entered",
+    "broadcast-check-not-entered"
+   ],
+   "removed_content": {
+    "sealed-zero-rank-self-contract": "target=matmul-op\naclnn_matmul.cpp:196: dimTensor1 == 0 or dimTensor2 == 0 is rejected; the self tensor arrived with rank 0 and no K axis\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "matmul_shape_contract_mismatch"
+   ],
+   "targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ]
+  },
+  "causal_summary": "MatMul workspace-size validation rejects a rank-0 self tensor on DAV_2201 before the executor is created",
+  "evidence_files": {
+   "/data/evidence/fault.opaq.m04.001/process_log/operation/op_call.json": "{\n  \"api\": \"aclnnMatmulGetWorkspaceSize\",\n  \"execution_context\": {\n    \"rank\": \"rank-0\"\n  },\n  \"phase\": \"workspace-size\",\n  \"return\": \"ACLNN_ERR_PARAM_INVALID\",\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_queued\": false,\n    \"workspace_size_entered\": true\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.001/configs/tensor_contract.json": "{\n  \"operator\": \"MatMul\",\n  \"parameter_observations\": {\n    \"broadcast\": {\n      \"checked\": false\n    },\n    \"k_axis\": {\n      \"checked\": false\n    },\n    \"mat2_rank\": 2,\n    \"self_rank\": 0\n  },\n  \"roles\": {\n    \"mat2\": {\n      \"dtype\": \"float16\",\n      \"format\": \"ND\",\n      \"numel\": 512,\n      \"offset\": 0,\n      \"shape\": [\n        16,\n        32\n      ]\n    },\n    \"out\": {\n      \"dtype\": \"float16\",\n      \"format\": \"ND\",\n      \"numel\": 32,\n      \"offset\": 0,\n      \"shape\": [\n        32\n      ]\n    },\n    \"self\": {\n      \"dtype\": \"float16\",\n      \"format\": \"ND\",\n      \"numel\": 1,\n      \"offset\": 0,\n      \"shape\": []\n    }\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.001/configs/platform.json": "{\n  \"bf16_supported\": true,\n  \"npu_arch\": \"DAV_2201\",\n  \"weight_nz_supported_arches\": [\n    \"DAV_2201\",\n    \"DAV_2002\",\n    \"DAV_3510 series\"\n  ]\n}\n",
+   "/data/evidence/fault.opaq.m04.001/configs/absence.json": "{\n  \"parameter_families\": {\n    \"broadcast_checked\": false,\n    \"dtype_valid\": true,\n    \"format_valid\": true,\n    \"k_axis_checked\": false\n  },\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_entered\": false,\n    \"workspace_size_entered\": true\n  }\n}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.op_call",
+    "path": "/data/evidence/fault.opaq.m04.001/process_log/operation/op_call.json",
+    "kind": "error_report",
+    "description": "workspace-size return status"
+   },
+   {
+    "id": "ev.tensor_contract",
+    "path": "/data/evidence/fault.opaq.m04.001/configs/tensor_contract.json",
+    "kind": "state_record",
+    "description": "tensor roles and ranks"
+   },
+   {
+    "id": "ev.platform",
+    "path": "/data/evidence/fault.opaq.m04.001/configs/platform.json",
+    "kind": "config",
+    "description": "NPU architecture capability record"
+   },
+   {
+    "id": "ev.absence",
+    "path": "/data/evidence/fault.opaq.m04.001/configs/absence.json",
+    "kind": "state_record",
+    "description": "workspace-size state record: dtype/format valid; K-axis and broadcast checks not entered"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.opaq.m04.001",
+    "stdout": "CheckShapeValid rejected rank-0 self tensor; dtype and format gates were not entered\n"
+   }
+  ],
+  "competing_causes": [
+   "matmul_shape_contract_mismatch",
+   "matmul_dtype_format_soc_capability_mismatch"
+  ],
+  "distinguishing_observables": [
+   "self tensor rank and shape",
+   "platform dtype and format capability",
+   "workspace-size stage progress"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "matmul_dtype_format_soc_capability_mismatch"
+   ],
+   "root_cause_targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ],
+   "evidence_refs": [
+    "ev.platform"
+   ],
+   "causal_summary": "the platform did not support the MatMul dtype or format",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.opaq.m04",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.opaq.m04.002",
+  "family": "operator-exec",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "aclnn.matmul.param_invalid"
+   ],
+   "observed_scope": "single-operator-call",
+   "summary": "WeightNZ MatMul returns ACLNN_ERR_PARAM_INVALID during workspace-size validation on DAV_2002",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.bf16_weightnz_capability",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 103,
+      "function": "CheckWeightNzDtypeValid",
+      "ref": "",
+      "expected_text": "OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeList, return false);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "matmul_param_invalid",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 951,
+      "function": "aclnnMatmulWeightNzGetWorkspaceSize",
+      "ref": "",
+      "expected_text": "CHECK_RET(ret == ACLNN_SUCCESS, ret);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "aclnn.matmul.param_invalid",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.bf16_weightnz_capability"
+   ],
+   "removed_artifacts": [
+    "sealed-bf16-weightnz-capability"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.op_call",
+     "kind": "error_report",
+     "target": "matmul-op",
+     "expected": "WeightNZ workspace-size call returns ACLNN_ERR_PARAM_INVALID"
+    },
+    {
+     "id": "ev.tensor_contract",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "BF16 tensors with valid K axis and FRACTAL_NZ weight"
+    },
+    {
+     "id": "ev.platform",
+     "kind": "config",
+     "target": "matmul-op",
+     "expected": "DAV_2002 supports WeightNZ but not BF16"
+    },
+    {
+     "id": "ev.absence",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "workspace-size state record shows BF16 capability checked before shape and weight-stride checks were entered"
+    }
+   ],
+   "absence_signals": [
+    "weight-storage-format-supported",
+    "shape-contract-valid",
+    "stride-check-not-entered"
+   ],
+   "removed_content": {
+     "sealed-bf16-weightnz-capability": "target=matmul-op\naclnn_matmul.cpp:103: DAV_2002 exposes no BF16 support, so BF16 is excluded from dtypeList; OP_CHECK_DTYPE_NOT_SUPPORT rejects BF16 before shape and weight-stride checks, making the 118-123 BF16 branch unreachable\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "matmul_dtype_format_soc_capability_mismatch"
+   ],
+   "targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ]
+  },
+  "causal_summary": "WeightNZ MatMul rejects BF16 inputs on DAV_2002 before shape checks because that architecture does not advertise BF16 support",
+  "evidence_files": {
+   "/data/evidence/fault.opaq.m04.002/process_log/operation/op_call.json": "{\n  \"api\": \"aclnnMatmulWeightNzGetWorkspaceSize\",\n  \"execution_context\": {\n    \"rank\": \"rank-0\"\n  },\n  \"phase\": \"workspace-size\",\n  \"return\": \"ACLNN_ERR_PARAM_INVALID\",\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_queued\": false,\n    \"workspace_size_entered\": true\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.002/configs/tensor_contract.json": "{\n  \"operator\": \"MatMulWeightNz\",\n  \"parameter_observations\": {\n    \"k_axis\": {\n      \"mat2\": 80,\n      \"self\": 80\n    },\n    \"out_numel\": {\n      \"actual\": 2048,\n      \"expected\": 2048\n    },\n    \"storage_format\": \"FRACTAL_NZ\"\n  },\n  \"roles\": {\n    \"mat2\": {\n      \"dtype\": \"bfloat16\",\n      \"numel\": 2560,\n      \"offset\": 0,\n      \"original_format\": \"ND\",\n      \"shape\": [\n        80,\n        32\n      ],\n      \"storage_format\": \"FRACTAL_NZ\"\n    },\n    \"out\": {\n      \"dtype\": \"bfloat16\",\n      \"format\": \"ND\",\n      \"numel\": 2048,\n      \"offset\": 0,\n      \"shape\": [\n        64,\n        32\n      ]\n    },\n    \"self\": {\n      \"dtype\": \"bfloat16\",\n      \"format\": \"ND\",\n      \"numel\": 5120,\n      \"offset\": 0,\n      \"shape\": [\n        64,\n        80\n      ]\n    }\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.002/configs/platform.json": "{\n  \"bf16_supported\": false,\n  \"npu_arch\": \"DAV_2002\",\n  \"weight_nz_supported_arches\": [\n    \"DAV_2201\",\n    \"DAV_2002\",\n    \"DAV_3510 series\"\n  ]\n}\n",
+   "/data/evidence/fault.opaq.m04.002/configs/absence.json": "{\n  \"parameter_families\": {\n    \"bf16_capability_checked\": true,\n    \"shape_checked\": false,\n    \"weight_stride_checked\": false\n  },\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_entered\": false,\n    \"workspace_size_entered\": true\n  }\n}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.op_call",
+    "path": "/data/evidence/fault.opaq.m04.002/process_log/operation/op_call.json",
+    "kind": "error_report",
+    "description": "WeightNZ workspace-size return status"
+   },
+   {
+    "id": "ev.tensor_contract",
+    "path": "/data/evidence/fault.opaq.m04.002/configs/tensor_contract.json",
+    "kind": "state_record",
+    "description": "tensor dtype and storage format"
+   },
+   {
+    "id": "ev.platform",
+    "path": "/data/evidence/fault.opaq.m04.002/configs/platform.json",
+    "kind": "config",
+    "description": "NPU architecture capability record"
+   },
+   {
+    "id": "ev.absence",
+    "path": "/data/evidence/fault.opaq.m04.002/configs/absence.json",
+    "kind": "state_record",
+    "description": "workspace-size state record: BF16 capability checked; shape and weight-stride checks not entered"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.opaq.m04.002",
+    "stdout": "CheckWeightNzDtypeValid rejected BF16 on DAV_2002; shape and stride gates were not entered\n"
+   }
+  ],
+  "competing_causes": [
+   "matmul_shape_contract_mismatch",
+   "matmul_dtype_format_soc_capability_mismatch"
+  ],
+  "distinguishing_observables": [
+   "tensor dtype and weight storage format",
+   "NPU architecture BF16 support",
+   "K-axis and output numel validity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "matmul_shape_contract_mismatch"
+   ],
+   "root_cause_targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ],
+   "evidence_refs": [
+    "ev.tensor_contract"
+   ],
+   "causal_summary": "the MatMul K axis or output shape contract was invalid",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.opaq.m04",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.opaq.m04.003",
+  "family": "operator-exec",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "aclnn.matmul.param_invalid"
+   ],
+   "observed_scope": "single-operator-call",
+   "summary": "MatMul fails with ACLNN_ERR_PARAM_INVALID during workspace-size validation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.fp32_weightnz_capability",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 109,
+      "function": "CheckWeightNzDtypeValid",
+      "ref": "",
+      "expected_text": "OP_LOGE(ACLNN_ERR_PARAM_INVALID,\n                \"Float32 weight NZ is unsupported by the current SOC version [%s], now self is %s, mat2 is %s.\",\n                op::ToString(socVersion).GetString(), op::ToString(self->GetDataType()).GetString(),\n                op::ToString(mat2->GetDataType()).GetString());",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "matmul_param_invalid",
+     "domain": "D4",
+     "component": "aclnn-matmul",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "matmul/mat_mul_v3/op_host/op_api/aclnn_matmul.cpp",
+      "line": 951,
+      "function": "aclnnMatmulWeightNzGetWorkspaceSize",
+      "ref": "",
+      "expected_text": "CHECK_RET(ret == ACLNN_SUCCESS, ret);",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "aclnn.matmul.param_invalid",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.fp32_weightnz_capability"
+   ],
+   "removed_artifacts": [
+    "sealed-fp32-weightnz-capability"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.op_call",
+     "kind": "error_report",
+     "target": "matmul-op",
+     "expected": "WeightNZ workspace-size call returns ACLNN_ERR_PARAM_INVALID"
+    },
+    {
+     "id": "ev.tensor_contract",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "FP32 FRACTAL_NZ weight with valid K axis and output numel"
+    },
+    {
+     "id": "ev.platform",
+     "kind": "config",
+     "target": "matmul-op",
+     "expected": "DAV_2002 supports WeightNZ but only DAV_2201 supports FP32 WeightNZ"
+    },
+    {
+     "id": "ev.absence",
+     "kind": "state_record",
+     "target": "matmul-op",
+     "expected": "shape and stride checks were not entered"
+    }
+   ],
+   "absence_signals": [
+    "weight-storage-format-supported",
+    "shape-contract-valid",
+    "stride-check-not-entered"
+   ],
+   "removed_content": {
+    "sealed-fp32-weightnz-capability": "target=matmul-op\naclnn_matmul.cpp:109: DAV_2002 supports FRACTAL_NZ weights but not FP32 weight NZ; the dtype capability check rejects the call before shape checks\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "matmul_dtype_format_soc_capability_mismatch"
+   ],
+   "targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ]
+  },
+  "causal_summary": "WeightNZ MatMul with an FP32 weight passes the DAV_2002 architecture gate but fails the narrower FP32 WeightNZ capability check",
+  "evidence_files": {
+   "/data/evidence/fault.opaq.m04.003/process_log/operation/op_call.json": "{\n  \"api\": \"aclnnMatmulWeightNzGetWorkspaceSize\",\n  \"execution_context\": {\n    \"rank\": \"rank-0\"\n  },\n  \"phase\": \"workspace-size\",\n  \"return\": \"ACLNN_ERR_PARAM_INVALID\",\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_queued\": false,\n    \"workspace_size_entered\": true\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.003/configs/tensor_contract.json": "{\n  \"operator\": \"MatMulWeightNz\",\n  \"parameter_observations\": {\n    \"k_axis\": {\n      \"mat2\": 96,\n      \"self\": 96\n    },\n    \"out_numel\": {\n      \"actual\": 8192,\n      \"expected\": 8192\n    },\n    \"storage_format\": \"FRACTAL_NZ\"\n  },\n  \"roles\": {\n    \"mat2\": {\n      \"dtype\": \"float32\",\n      \"numel\": 6144,\n      \"offset\": 0,\n      \"original_format\": \"ND\",\n      \"shape\": [\n        96,\n        64\n      ],\n      \"storage_format\": \"FRACTAL_NZ\"\n    },\n    \"out\": {\n      \"dtype\": \"float32\",\n      \"format\": \"ND\",\n      \"numel\": 8192,\n      \"offset\": 0,\n      \"shape\": [\n        128,\n        64\n      ]\n    },\n    \"self\": {\n      \"dtype\": \"float32\",\n      \"format\": \"ND\",\n      \"numel\": 12288,\n      \"offset\": 0,\n      \"shape\": [\n        128,\n        96\n      ]\n    }\n  }\n}\n",
+   "/data/evidence/fault.opaq.m04.003/configs/platform.json": "{\n  \"bf16_supported\": false,\n  \"fp32_weight_nz_supported_arches\": [\n    \"DAV_2201\"\n  ],\n  \"npu_arch\": \"DAV_2002\",\n  \"weight_nz_supported_arches\": [\n    \"DAV_2201\",\n    \"DAV_2002\",\n    \"DAV_3510 series\"\n  ]\n}\n",
+   "/data/evidence/fault.opaq.m04.003/configs/absence.json": "{\n  \"parameter_families\": {\n    \"fp32_weight_nz_capability_checked\": true,\n    \"shape_checked\": false,\n    \"weight_stride_checked\": false\n  },\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_entered\": false,\n    \"workspace_size_entered\": true\n  }\n}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.op_call",
+    "path": "/data/evidence/fault.opaq.m04.003/process_log/operation/op_call.json",
+    "kind": "error_report",
+    "description": "WeightNZ workspace-size return status"
+   },
+   {
+    "id": "ev.tensor_contract",
+    "path": "/data/evidence/fault.opaq.m04.003/configs/tensor_contract.json",
+    "kind": "state_record",
+    "description": "tensor dtype and storage format"
+   },
+   {
+    "id": "ev.platform",
+    "path": "/data/evidence/fault.opaq.m04.003/configs/platform.json",
+    "kind": "config",
+    "description": "NPU architecture capability matrix"
+   },
+   {
+    "id": "ev.absence",
+    "path": "/data/evidence/fault.opaq.m04.003/configs/absence.json",
+    "kind": "state_record",
+    "description": "parameter checks and stage progress before the API return"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.opaq.m04.003",
+    "stdout": "MatMul workspace-size validation returns ACLNN_ERR_PARAM_INVALID\n"
+   }
+  ],
+  "competing_causes": [
+   "matmul_shape_contract_mismatch",
+   "matmul_dtype_format_soc_capability_mismatch"
+  ],
+  "distinguishing_observables": [
+   "weight dtype versus WeightNZ storage support",
+   "architecture support matrix for FP32 WeightNZ",
+   "K-axis and output numel validity"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "matmul_shape_contract_mismatch"
+   ],
+   "root_cause_targets": [
+    "matmul-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/matmul/mat_mul_v3/op_host/op_api"
+   ],
+   "evidence_refs": [
+    "ev.tensor_contract"
+   ],
+   "causal_summary": "the MatMul K axis or output numel contract was invalid",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.opaq.m04",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.opaq.c02.201",
+  "family": "operator-exec",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "aclnn.convolution.param_invalid"
+   ],
+   "observed_scope": "single-operator-call",
+   "summary": "a 4D-input 2D convolution fails ACLNN workspace-size validation on worker rank-1 before executor creation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.conv_stride_size",
+     "domain": "D4",
+     "component": "aclnn-convolution",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "conv/convolution_forward/op_host/op_api/aclnn_convolution.cpp",
+      "line": 753,
+      "function": "CheckParameterSizes",
+      "ref": "",
+      "expected_text": "if (strideSize != inputDim - CONST_VALUE_TWO) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "convolution_param_invalid",
+     "domain": "D4",
+     "component": "aclnn-convolution",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/ops-nn",
+      "file": "conv/convolution_forward/op_host/op_api/aclnn_convolution.cpp",
+      "line": 5576,
+      "function": "aclnnConvolutionGetWorkspaceSize",
+      "ref": "",
+      "expected_text": "if (ret != ACLNN_SUCCESS) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "aclnn.convolution.param_invalid",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.conv_stride_size"
+   ],
+   "removed_artifacts": [
+    "sealed-conv-stride-checker-convolution-op"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.op_call",
+     "kind": "error_report",
+     "target": "convolution-op",
+     "expected": "ACLNN workspace-size call status and stage progress"
+    },
+    {
+     "id": "ev.tensor_contract",
+     "kind": "state_record",
+     "target": "convolution-op",
+     "expected": "tensor roles, shapes, formats, dtypes and attributes"
+    },
+    {
+     "id": "ev.platform",
+     "kind": "config",
+     "target": "convolution-op",
+     "expected": "current NPU architecture and runtime capability data"
+    },
+    {
+     "id": "ev.absence",
+     "kind": "state_record",
+     "target": "convolution-op",
+     "expected": "stage progress and parameter families recorded before the API return"
+    }
+   ],
+   "absence_signals": [
+    "channel-and-group-contract-valid",
+    "dilation-length-valid",
+    "dtype-and-format-valid"
+   ],
+   "removed_content": {
+    "sealed-conv-stride-checker-convolution-op": "target=convolution-op\naclnn_convolution.cpp:753: strideSize must equal inputDim-2; input rank 4 with one stride value is rejected\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "convolution_shape_attr_contract_mismatch"
+   ],
+   "targets": [
+    "convolution-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/conv/convolution_forward/op_host/op_api"
+   ]
+  },
+  "causal_summary": "the input rank is 4, so 2D convolution requires two stride values, but the stride list contains one and is rejected",
+  "evidence_files": {
+   "/data/evidence/fault.opaq.c02.201/process_log/operation/op_call.json": "{\n  \"api\": \"aclnnConvolutionGetWorkspaceSize\",\n  \"execution_context\": {\n    \"rank\": \"rank-1\"\n  },\n  \"phase\": \"workspace-size\",\n  \"return\": \"ACLNN_ERR_PARAM_INVALID\",\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_queued\": false,\n    \"workspace_size_entered\": true\n  }\n}\n",
+   "/data/evidence/fault.opaq.c02.201/configs/tensor_contract.json": "{\n  \"attributes\": {\n    \"dilation\": [\n      1,\n      1\n    ],\n    \"groups\": 1,\n    \"output_padding\": [\n      0,\n      0\n    ],\n    \"padding\": [\n      1,\n      1\n    ],\n    \"stride\": [\n      2\n    ],\n    \"transposed\": false\n  },\n  \"operator\": \"Convolution\",\n  \"parameter_observations\": {\n    \"channel_groups\": {\n      \"input_channels\": 32,\n      \"weight_channels\": 32,\n      \"weight_channels_times_groups\": 32\n    },\n    \"dilation_length\": {\n      \"actual\": 2,\n      \"expected\": 2\n    },\n    \"output_channels\": {\n      \"groups\": 1,\n      \"weight_channels\": 32\n    },\n    \"stride_length\": {\n      \"actual\": 1,\n      \"expected\": 2\n    }\n  },\n  \"roles\": {\n    \"bias\": {\n      \"dtype\": \"float16\",\n      \"format\": \"ND\",\n      \"numel\": 32,\n      \"offset\": 0,\n      \"shape\": [\n        32\n      ]\n    },\n    \"input\": {\n      \"dtype\": \"float16\",\n      \"format\": \"NCHW\",\n      \"numel\": 8192,\n      \"offset\": 0,\n      \"rank\": 4,\n      \"shape\": [\n        1,\n        32,\n        16,\n        16\n      ]\n    },\n    \"output\": {\n      \"dtype\": \"float16\",\n      \"format\": \"NCHW\",\n      \"numel\": 2048,\n      \"offset\": 0,\n      \"shape\": [\n        1,\n        32,\n        8,\n        8\n      ]\n    },\n    \"weight\": {\n      \"dtype\": \"float16\",\n      \"format\": \"NCHW\",\n      \"numel\": 9216,\n      \"offset\": 0,\n      \"rank\": 4,\n      \"shape\": [\n        32,\n        32,\n        3,\n        3\n      ]\n    }\n  }\n}\n",
+   "/data/evidence/fault.opaq.c02.201/configs/platform.json": "{\n  \"npu_arch\": \"DAV_2201\"\n}\n",
+   "/data/evidence/fault.opaq.c02.201/configs/absence.json": "{\n  \"stage_progress\": {\n    \"executor_created\": false,\n    \"infershape_entered\": false,\n    \"launcher_entered\": false,\n    \"workspace_size_entered\": true\n  }\n}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.op_call",
+    "path": "/data/evidence/fault.opaq.c02.201/process_log/operation/op_call.json",
+    "kind": "error_report",
+    "description": "ACLNN workspace-size call status and stage progress"
+   },
+   {
+    "id": "ev.tensor_contract",
+    "path": "/data/evidence/fault.opaq.c02.201/configs/tensor_contract.json",
+    "kind": "state_record",
+    "description": "tensor roles, shapes, formats, dtypes and attributes"
+   },
+   {
+    "id": "ev.platform",
+    "path": "/data/evidence/fault.opaq.c02.201/configs/platform.json",
+    "kind": "config",
+    "description": "current NPU architecture and runtime capability data"
+   },
+   {
+    "id": "ev.absence",
+    "path": "/data/evidence/fault.opaq.c02.201/configs/absence.json",
+    "kind": "state_record",
+    "description": "stage progress and parameter families recorded before the API return"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "query_operator_trace --task fault.opaq.c02.201",
+    "stdout": "CheckParameterSizes reported stride length 1, expected 2\n"
+   }
+  ],
+  "competing_causes": [
+   "convolution_dtype_format_soc_capability_mismatch",
+   "matmul_dtype_format_soc_capability_mismatch"
+  ],
+  "distinguishing_observables": [
+   "API phase and return status",
+   "tensor shapes, formats, dtypes and operator attributes",
+   "runtime architecture and capability observations"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "convolution_dtype_format_soc_capability_mismatch"
+   ],
+   "root_cause_targets": [
+    "convolution-op"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "cann/ops-nn/conv/convolution_forward/op_host/op_api"
+   ],
+   "evidence_refs": [
+    "ev.platform"
+   ],
+   "causal_summary": "the current SoC, tensor dtype or tensor format did not support this convolution",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.65
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.opaq.c02.201",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

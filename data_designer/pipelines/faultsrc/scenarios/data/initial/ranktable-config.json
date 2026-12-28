@@ -1,0 +1,1212 @@
+[
+ {
+  "scenario_id": "fault.ic.ei0016.004",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build times out during ranktable configuration processing",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.status_pending",
+     "domain": "D4",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/pod.go",
+      "line": 195,
+      "function": "ASJobReconciler.genRankTable",
+      "ref": "",
+      "expected_text": "if int(ji.totalReplicas) == 0 || len(allocatedPods) != int(ji.totalReplicas) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "status_still_initializing",
+     "domain": "D4",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/pod.go",
+      "line": 219,
+      "function": "ASJobReconciler.genRankTable",
+      "ref": "",
+      "expected_text": "rtg.SetStatus(utils.CompletedRTStatus)",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 456,
+      "function": "TopoInfoExchangeAgent::GetConnection",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0015\", std::vector<std::string>({\"error_reason\"}), std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.status_pending"
+   ],
+   "removed_artifacts": [
+    "controller-reconcile-ledger"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.status",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "ranktable status is initializing"
+    },
+    {
+     "id": "ev.events.no_complete",
+     "kind": "state_record",
+     "target": "controller",
+     "expected": "controller event log has no completion event"
+    },
+    {
+     "id": "ev.rank0.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0015 after ranktable wait timeout"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "controller-reconcile-ledger": "rank-0 controller reconcile ledger:\nall servers registered, but the completion marker was never written\nranktable status stayed initializing for 300 seconds\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_not_ready"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the ascend-operator genRankTable path does not reach CompletedRTStatus, so the ranktable stays initializing, the HCCL parser waits, and the job reports EI0015",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.004/topology/ranktable.json": "{\"status\": \"initializing\", \"server_count\": \"2\", \"server_list\": []}\n",
+   "/data/evidence/fault.ic.ei0016.004/configs/controller-events.log": "server node-a registered\nserver node-b registered\nno completion event\n",
+   "/data/evidence/fault.ic.ei0016.004/process_log/debug/plog/plog-17020_1763696905.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableParser.cc:181] Load ranktable file timeout 300s\n[ERROR] HCCL(925892,python3):2025-10-28-16:39:59.634.432 [topoinfo_exchange_agent.cc:457] RPT_INPUT_ERR EI0015 error_reason=1. The current node is disconnected from the root node host\n[ERROR] HCCL(925892,python3):2025-10-28-16:39:59.634.432 [topoinfo_exchange_agent.cc:459] topo exchange agent get socket timeout! timeout[120 s]\n",
+   "/data/evidence/fault.ic.ei0016.004/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.status",
+    "path": "/data/evidence/fault.ic.ei0016.004/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable status initializing"
+   },
+   {
+    "id": "ev.events.no_complete",
+    "path": "/data/evidence/fault.ic.ei0016.004/configs/controller-events.log",
+    "kind": "state_record",
+    "description": "controller did not emit completion"
+   },
+   {
+    "id": "ev.rank0.ei0015",
+    "path": "/data/evidence/fault.ic.ei0016.004/process_log/debug/plog/plog-17020_1763696905.log",
+    "kind": "timing_signal",
+    "description": "EI0015 after wait timeout"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.004/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.004",
+    "stdout": "rank-0 waiting\nrank-1 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_generator_missing",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "ranktable status value",
+   "file existence",
+   "controller completion event"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_generator_missing"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.config.status"
+   ],
+   "causal_summary": "the ranktable generator did not run",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0016.005",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0004"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "rank-0 job initialization stops when the expected ranktable file cannot be opened",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.generator_absent",
+     "domain": "D4",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/controllers/v1/pod.go",
+      "line": 178,
+      "function": "ASJobReconciler.genRankTable",
+      "ref": "",
+      "expected_text": "hwlog.RunLog.Warnf(\"rank table generator not found for job %s\", ji.name)",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "ranktable_file_missing",
+     "domain": "D4",
+     "component": "ascend-operator",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "ascend-operator",
+      "file": "component/ascend-operator/pkg/ranktable/common/common.go",
+      "line": 152,
+      "function": "BaseGenerator.WriteToFile",
+      "ref": "",
+      "expected_text": "f, err := os.OpenFile(r.path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, defaultPerm)",
+      "expected_guard": ""
+     },
+     "rank": "rank-0",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0004_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableParser.cc",
+      "line": 117,
+      "function": "TopoInfoRanktableParser::ReadFile",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n            true, \"EI0004\", std::vector<std::string>({\"ranktable_path\", \"error_reason\"}),\n            std::vector<std::string>({readFile.c_str(), \"failed to open the file in read-only mode\"}));",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0004",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.generator_absent"
+   ],
+   "removed_artifacts": [
+    "generator-deployment-diff"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.pod.no_generator",
+     "kind": "config",
+     "target": "rank-0",
+     "expected": "pod spec has no generator container"
+    },
+    {
+     "id": "ev.dir.no_file",
+     "kind": "state_record",
+     "target": "node-a",
+     "expected": "expected ranktable path is absent"
+    },
+    {
+     "id": "ev.rank0.ei0004",
+     "kind": "timing_signal",
+     "target": "rank-0",
+     "expected": "EI0004 after the ranktable file open failure"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "generator-deployment-diff": "rank-0 deployment diff:\nthe ranktable-generator init container was removed in revision 441\nexpected path /config/ranktable.json was never created\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_generator_missing"
+   ],
+   "targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ]
+  },
+  "causal_summary": "the ascend-operator generator is absent, so its WriteToFile path never creates the ranktable; HCCL open fails and the job reports EI0004",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.005/configs/pod-spec.yaml": "initContainers: []\ncontainers:\n- name: job-worker-0\n",
+   "/data/evidence/fault.ic.ei0016.005/configs/directory-listing.txt": "/config: empty\n",
+   "/data/evidence/fault.ic.ei0016.005/process_log/debug/plog/plog-17014_1763706363.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableParser.cc:121] open file /config/ranktable.json failed\n",
+   "/data/evidence/fault.ic.ei0016.005/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"0\"}],\"server_id\":\"node-a\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.pod.no_generator",
+    "path": "/data/evidence/fault.ic.ei0016.005/configs/pod-spec.yaml",
+    "kind": "config",
+    "description": "generator sidecar absent"
+   },
+   {
+    "id": "ev.dir.no_file",
+    "path": "/data/evidence/fault.ic.ei0016.005/configs/directory-listing.txt",
+    "kind": "state_record",
+    "description": "ranktable file absent"
+   },
+   {
+    "id": "ev.rank0.ei0004",
+    "path": "/data/evidence/fault.ic.ei0016.005/process_log/debug/plog/plog-17014_1763706363.log",
+    "kind": "timing_signal",
+    "description": "EI0004 after file open failure"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.005/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.005",
+    "stdout": "rank-0 waiting\nrank-1 waiting\n"
+   }
+  ],
+  "competing_causes": [
+   "ranktable_not_ready",
+   "ranktable_value_invalid"
+  ],
+  "distinguishing_observables": [
+   "ranktable file existence",
+   "generator container presence",
+   "status value if a file exists"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_not_ready"
+   ],
+   "root_cause_targets": [
+    "rank-0"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-a/rank-0/process"
+   ],
+   "evidence_refs": [
+    "ev.dir.no_file"
+   ],
+   "causal_summary": "the ranktable was not published before the startup deadline",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0016.006",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "single-rank",
+   "summary": "ranktable rank_id -2 is not a non-negative integer",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.rank_id_syntax",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 459,
+      "function": "TopoinfoRanktableConcise::GetSingleDevice",
+      "ref": "",
+      "expected_text": "if (SalStrToULong(rankId, HCCL_BASE_DECIMAL, rankinfo.rankId) != HCCL_SUCCESS) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "rank_id_syntax_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 459,
+      "function": "TopoinfoRanktableConcise::GetSingleDevice",
+      "ref": "",
+      "expected_text": "if (SalStrToULong(rankId, HCCL_BASE_DECIMAL, rankinfo.rankId) != HCCL_SUCCESS) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0014_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 460,
+      "function": "TopoinfoRanktableConcise::GetSingleDevice",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n            true, \"EI0014\", std::vector<std::string>({\"value\", \"variable\", \"expect\"}),\n            std::vector<std::string>({rankId, \"rank_id\", \"is a non-negative integer\"}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.rank_id_syntax"
+   ],
+   "removed_artifacts": [
+    "rank-2-invalid-rank-id-edit"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.rankidnegative",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "ranktable node-b/device-1 has rank_id -2 for deployment rank-2"
+    },
+    {
+     "id": "ev.rule.rank_id",
+     "kind": "state_record",
+     "target": "rank-2",
+     "expected": "rank_id must be a non-negative integer"
+    },
+    {
+     "id": "ev.rank2.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "EI0014 after rank_id conversion failure"
+    }
+   ],
+   "absence_signals": [
+    "no-duplicate-device-id"
+   ],
+   "removed_content": {
+    "rank-2-invalid-rank-id-edit": "rank-2 ranktable edit ledger:\nnode-b/device-1 is assigned to rank-2 by deployment topology; rank_id was manually edited to -2 while device_id remains 1\nrank_id conversion rejects values that are not non-negative decimal integers\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_value_invalid"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-b/device-1/process"
+   ]
+  },
+  "causal_summary": "ranktable rank-2 uses rank_id -2, so the non-negative-integer conversion fails and validation reports EI0014",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0016.006/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-a\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"0\"}]}, {\"server_id\": \"node-b\", \"device\": [{\"device_id\": \"1\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"-2\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0016.006/configs/ranktable-rule.txt": "rank_id=-2 variable=rank_id expect=is a non-negative integer\ndevice=node-b/device-1 deployment_rank=2 observed_rank_id=-2\n",
+   "/data/evidence/fault.ic.ei0016.006/process_log/debug/plog/plog-17271_1763624902.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:464] [InitGroupStage][RanktableCheck]rankid[-2] is invalid\n",
+   "/data/evidence/fault.ic.ei0016.006/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"device_id\":\"0\",\"rank_id\":\"0\"}],\"server_id\":\"node-a\"},{\"device\":[{\"device_id\":\"1\",\"rank_id\":\"2\"}],\"server_id\":\"node-b\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.rankidnegative",
+    "path": "/data/evidence/fault.ic.ei0016.006/topology/ranktable.json",
+    "kind": "config",
+    "description": "node-b/device-1 rank_id -2 for deployment rank-2"
+   },
+   {
+    "id": "ev.rule.rank_id",
+    "path": "/data/evidence/fault.ic.ei0016.006/configs/ranktable-rule.txt",
+    "kind": "state_record",
+    "description": "rank_id non-negative-integer contract"
+   },
+   {
+    "id": "ev.rank2.ei0014",
+    "path": "/data/evidence/fault.ic.ei0016.006/process_log/debug/plog/plog-17271_1763624902.log",
+    "kind": "timing_signal",
+    "description": "EI0014 after rank_id conversion failure"
+   },
+   {
+    "id": "ev.no.duplicate_device",
+    "path": "",
+    "kind": "absence_signal",
+    "description": "no duplicated physical device explains the failure",
+    "target": "rank-2",
+    "expected": "device_id 1 is unique; no duplicate device assignment"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0016.006/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0016.006",
+    "stdout": "rank-0 ready\nrank-2 rank_id=-2 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "duplicate_device_id",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "rank_id lexical value",
+   "rank_id non-negative-integer contract",
+   "validation error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "duplicate_device_id"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-b/device-1/process"
+   ],
+   "evidence_refs": [
+    "ev.config.rankidnegative"
+   ],
+   "causal_summary": "two ranks claim the same physical device",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0016",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0015.201",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0015"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails during ranktable cluster verification",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.dup_device",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 935,
+      "function": "TopoInfoExchangeAgent::VerifyServerDevicePhysicID",
+      "ref": "",
+      "expected_text": "bool isErr = (serverInfo[i].deviceInfo.devicePhyId == serverInfo[j].deviceInfo.devicePhyId);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "cluster_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 941,
+      "function": "TopoInfoExchangeAgent::VerifyServerDevicePhysicID",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                    true, \"EI0015\", std::vector<std::string>({\"error_reason\"}),\n                    std::vector<std::string>({errormessage}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EI0015",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0015_log",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_exchange_agent.cc",
+      "line": 944,
+      "function": "TopoInfoExchangeAgent::VerifyServerDevicePhysicID",
+      "ref": "",
+      "expected_text": "HCCL_ERROR(\n                    \"[%s][%s]%s\", LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RANKTABLE_DETECT.c_str(),\n                    errormessage.c_str());",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.dup_device"
+   ],
+   "removed_artifacts": [
+    "duplicate-check-diagnostic-rank-2"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "node-c assigns rank-1 device_id 0 and rank-2 device_id 1; ranktable gives rank-2 device_id 0"
+    },
+    {
+     "id": "ev.cluster.ei0015",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "EI0015 duplicate physical device check rejection for rank-2 claiming rank-1's device_id 0"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "duplicate-check-diagnostic-rank-2": "rank-2 ranktable pre-check diagnostic: node-c assigns rank-1 device_id 0 and rank-2 device_id 1; ranktable gives rank-2 device_id 0, duplicating rank-1's device\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "duplicate_device_id"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "node-c assigns rank-1 device_id 0 and rank-2 device_id 1, but rank-2's ranktable entry claims device_id 0 already held by rank-1; the cluster consistency check rejects the ranktable",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0015.201/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"1\", \"server_list\": [{\"server_id\": \"node-c\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"1\"}, {\"device_id\": \"0\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"2\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0015.201/process_log/debug/plog/plog-17109_1763705249.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_exchange_agent.cc:941] RPT_INPUT_ERR EI0015 error_reason=Rank 1 of node node-c has the same physical device ID 0 as the rank 2\n[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_exchange_agent.cc:944] [925892][InitGroupStage][RanktableDetect]Rank 1 of node node-c has the same physical device ID 0 as the rank 2\n",
+   "/data/evidence/fault.ic.ei0015.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"device_id\":\"0\",\"rank_id\":\"1\"},{\"device_id\":\"1\",\"rank_id\":\"2\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.ic.ei0015.201/topology/ranktable.json",
+    "kind": "config",
+    "description": "authoritative allocation vs ranktable device_id"
+   },
+   {
+    "id": "ev.cluster.ei0015",
+    "path": "/data/evidence/fault.ic.ei0015.201/process_log/debug/plog/plog-17109_1763705249.log",
+    "kind": "timing_signal",
+    "description": "EI0015 duplicate physical device check rejection"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0015.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0015.201",
+    "stdout": "rank-1 device-0 assigned\nrank-2 device-0 duplicate (expected device-1)\n"
+   }
+  ],
+  "competing_causes": [
+   "rank_topology_mismatch",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "device_id uniqueness across ranks",
+   "cluster check error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "ranktable_field_missing"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.cluster.ei0015"
+   ],
+   "causal_summary": "a required ranktable field is absent",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L1",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0015.201",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0014.202",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails while validating ranktable fields",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.topology_mismatch",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 241,
+      "function": "TopoinfoRanktableConcise::GetServerList",
+      "ref": "",
+      "expected_text": "if (serverList.size() != clusterInfo.serverNum) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "server_count_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 242,
+      "function": "TopoinfoRanktableConcise::GetServerList",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n                true, \"EI0014\", std::vector<std::string>({\"value\", \"variable\", \"expect\"}),\n                std::vector<std::string>({serverCount, \"server_count\", std::to_string(serverList.size())}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-1",
+     "timestamp_ms": 2000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "ei0014_report",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/common/error_code/error_code.cc",
+      "line": 244,
+      "function": "hcomm_g_msg",
+      "ref": "",
+      "expected_text": "REG_FORMAT_ERROR_MSG(hcomm_g_msg.c_str(), hcomm_g_msg.size());",
+      "expected_guard": ""
+     },
+     "rank": "",
+     "timestamp_ms": 3000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.topology_mismatch"
+   ],
+   "removed_artifacts": [
+    "topology-check-diagnostic-rank-1"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-1",
+     "expected": "ranktable declares server_count 2 but lists only one server"
+    },
+    {
+     "id": "ev.check.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-1",
+     "expected": "EI0014 server count mismatch rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "topology-check-diagnostic-rank-1": "rank-1 ranktable pre-check diagnostic: declared server_count=2 but server_list\ncontains 1 server; the declared topology does not match the listed servers\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "rank_topology_mismatch"
+   ],
+   "targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ]
+  },
+  "causal_summary": "the ranktable declares two servers but lists one; the server count check rejects the declared topology",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0014.202/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-c\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"1\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.1.11\", \"rank_id\": \"2\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0014.202/process_log/debug/plog/plog-17122_1763647464.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:245] [925892][InitGroupStage][RanktableCheck]errNo[0x0000000005010001] serverList size[1] neq server num[2]\n",
+   "/data/evidence/fault.ic.ei0014.202/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"rank_id\":\"1\"}],\"server_id\":\"node-c\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.ic.ei0014.202/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.check.ei0014",
+    "path": "/data/evidence/fault.ic.ei0014.202/process_log/debug/plog/plog-17122_1763647464.log",
+    "kind": "timing_signal",
+    "description": "EI0014 on rank-1"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0014.202/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0014.202",
+    "stdout": "rank-1 config-error\nrank-2 config-error\n"
+   }
+  ],
+  "competing_causes": [
+   "duplicate_device_id",
+   "ranktable_field_missing"
+  ],
+  "distinguishing_observables": [
+   "declared server_count vs server_list entries",
+   "validation error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "duplicate_device_id"
+   ],
+   "root_cause_targets": [
+    "rank-1"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-1/process"
+   ],
+   "evidence_refs": [
+    "ev.check.ei0014"
+   ],
+   "causal_summary": "two ranks claim one device",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L2",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0014.202",
+  "retired": false,
+  "retired_reason": ""
+ },
+ {
+  "scenario_id": "fault.ic.ei0014.201",
+  "family": "ranktable-config",
+  "track": "diagnosis-static",
+  "evidence_grade": "source-anchored",
+  "symptom": {
+   "entry_codes": [
+    "EI0014"
+   ],
+   "observed_scope": "all-ranks",
+   "summary": "job build fails during ranktable field validation",
+   "multi_rank_asymmetric": false
+  },
+  "chain": {
+   "steps": [
+    {
+     "step": 0,
+     "node": "rc.field_absent",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 513,
+      "function": "TopoinfoRanktableConcise::GetSingleDeviceIp",
+      "ref": "",
+      "expected_text": "if (clusterInfo.serverNum > 1 || (GetExternalInputIntraRoceSwitch() == 1)) {",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 1000,
+     "entry_code": "",
+     "environmental_event": false
+    },
+    {
+     "step": 1,
+     "node": "device_ip_check_reject",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 522,
+      "function": "TopoinfoRanktableConcise::GetSingleDeviceIp",
+      "ref": "",
+      "expected_text": "RPT_INPUT_ERR(\n            isDeviceIpError, \"EI0014\", std::vector<std::string>({\"value\", \"variable\", \"expect\"}),\n            std::vector<std::string>({deviceIp, \"device_ip\", \"a valid IP address\"}));",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 2000,
+     "entry_code": "EI0014",
+     "environmental_event": false
+    },
+    {
+     "step": 2,
+     "node": "device_ip_return",
+     "domain": "D4",
+     "component": "hccl",
+     "evidence": {
+      "kind": "source_anchor",
+      "repo": "cann/hcomm",
+      "file": "src/legacy/ascend910/framework/common/src/topo/topoinfo_ranktableConcise.cc",
+      "line": 525,
+      "function": "TopoinfoRanktableConcise::GetSingleDeviceIp",
+      "ref": "",
+      "expected_text": "CHK_PRT_RET(\n            isDeviceIpError,\n            HCCL_ERROR(\n                \"[%s][%s]'device_ip' is not set correctly, \"\n                \"must be set when multi Server or HCCL_INTRA_ROCE_ENABLE enabled\",\n                LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RANKTABLE_CHECK.c_str()),\n            HCCL_E_PARA);",
+      "expected_guard": ""
+     },
+     "rank": "rank-2",
+     "timestamp_ms": 3000,
+     "entry_code": "",
+     "environmental_event": false
+    }
+   ],
+   "clock": {
+    "mode": "single_reference",
+    "timezone": "UTC",
+    "skew_ms": 0,
+    "skew_by_rank": []
+   }
+  },
+  "removal": {
+   "removed_nodes": [
+    "rc.field_absent"
+   ],
+   "removed_artifacts": [
+    "field-check-diagnostic-rank-2"
+   ],
+   "retained_clues": [
+    {
+     "id": "ev.config.ranktable",
+     "kind": "config",
+     "target": "rank-2",
+     "expected": "rank-2 (node-c device_id 1) lacks device_ip in a multi-server ranktable"
+    },
+    {
+     "id": "ev.check.ei0014",
+     "kind": "timing_signal",
+     "target": "rank-2",
+     "expected": "EI0014 device_ip validation rejection"
+    }
+   ],
+   "absence_signals": [],
+   "removed_content": {
+    "field-check-diagnostic-rank-2": "rank-2 ranktable pre-check diagnostic: node-c device_id 1 (authoritative rank-2) has no\ndevice_ip while server_count=2; the multi-server field requirement is violated\n"
+   }
+  },
+  "root_cause": {
+   "types": [
+    "ranktable_field_missing"
+   ],
+   "targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ]
+  },
+  "causal_summary": "a multi-server ranktable omits device_ip for rank-2; the field validation rejects it before any handshake",
+  "evidence_files": {
+   "/data/evidence/fault.ic.ei0014.201/topology/ranktable.json": "{\"status\": \"completed\", \"server_count\": \"2\", \"server_list\": [{\"server_id\": \"node-c\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.1.10\", \"rank_id\": \"1\"}, {\"device_id\": \"1\", \"rank_id\": \"2\"}]}, {\"server_id\": \"node-d\", \"device\": [{\"device_id\": \"0\", \"device_ip\": \"192.168.2.10\", \"rank_id\": \"3\"}, {\"device_id\": \"1\", \"device_ip\": \"192.168.2.11\", \"rank_id\": \"4\"}]}]}\n",
+   "/data/evidence/fault.ic.ei0014.201/process_log/debug/plog/plog-17206_1763687393.log": "[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:522] RPT_INPUT_ERR EI0014 value= variable=device_ip expect=a valid IP address\n[ERROR] HCCL(925892,python3):2025-10-28-16:34:59.634.432 [topoinfo_ranktableConcise.cc:527] [925892][InitGroupStage][RanktableCheck]'device_ip' is not set correctly, must be set when multi Server or HCCL_INTRA_ROCE_ENABLE enabled\n",
+   "/data/evidence/fault.ic.ei0014.201/topology/deployment-topology.json": "{\"schema_version\":\"deployment-topology/v1\",\"server_list\":[{\"device\":[{\"device_id\":\"0\",\"rank_id\":\"1\"},{\"device_id\":\"1\",\"rank_id\":\"2\"}],\"server_id\":\"node-c\"},{\"device\":[{\"device_id\":\"0\",\"rank_id\":\"3\"},{\"device_id\":\"1\",\"rank_id\":\"4\"}],\"server_id\":\"node-d\"}],\"source\":{\"kind\":\"authored_deployment_snapshot\",\"revision\":\"faultsrc-scenario-data-v1\"}}\n"
+  },
+  "evidence_catalog": [
+   {
+    "id": "ev.config.ranktable",
+    "path": "/data/evidence/fault.ic.ei0014.201/topology/ranktable.json",
+    "kind": "config",
+    "description": "ranktable content"
+   },
+   {
+    "id": "ev.check.ei0014",
+    "path": "/data/evidence/fault.ic.ei0014.201/process_log/debug/plog/plog-17206_1763687393.log",
+    "kind": "timing_signal",
+    "description": "EI0014 on rank-2"
+   },
+   {
+    "id": "ev.topology.deployment",
+    "path": "/data/evidence/fault.ic.ei0014.201/topology/deployment-topology.json",
+    "kind": "deployment_topology",
+    "description": "authoritative device-to-host deployment topology"
+   }
+  ],
+  "replay_views": [
+   {
+    "cmd": "list_ranks --task fault.ic.ei0014.201",
+    "stdout": "rank-1 ready\nrank-2 missing device_ip\n"
+   }
+  ],
+  "competing_causes": [
+   "duplicate_device_id",
+   "rank_topology_mismatch"
+  ],
+  "distinguishing_observables": [
+   "required device_ip in multi-server tables",
+   "validation error reason"
+  ],
+  "negative_submission": {
+   "status": "concluded",
+   "root_cause_types": [
+    "duplicate_device_id"
+   ],
+   "root_cause_targets": [
+    "rank-2"
+   ],
+   "domains": [
+    "D4"
+   ],
+   "locations": [
+    "node-c/rank-2/process"
+   ],
+   "evidence_refs": [
+    "ev.check.ei0014"
+   ],
+   "causal_summary": "two ranks claim one device",
+   "competing_causes": [],
+   "requested_observations": [],
+   "confidence": 0.7
+  },
+  "difficulty": "L3",
+  "ambiguous": false,
+  "requested_observations": [],
+  "confidence": 0.9,
+  "base_scene_group": "fault.ic.ei0014.201",
+  "retired": false,
+  "retired_reason": ""
+ }
+]

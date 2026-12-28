@@ -1,0 +1,8 @@
+{"new_sha": "d968fdf48343906ecc14065b153f557f53825439", "old_sha": "f4449e54b3d55325d32f0f35617d3d1885f7525c", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "Ascend/pytorch", "version": 8}
+{"new_sha": "ec48dcdccefa0fb0d8b48f6d967edd76aeea58c8", "old_sha": "1c18b4b7b907b07025a79f9868c32a0f98c2a8a4", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "MindIE-LLM", "version": 8}
+{"new_sha": "adb494ad777ef4314bca717b56983feb67a41ea4", "old_sha": "4b30d034e4fb6abc5ce844a667491e8a3cc4909c", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "MindSpeed-RL", "version": 8}
+{"new_sha": "5e01f20effd15433bfcb6d59353f43ca4e708b7d", "old_sha": "09d70945ef36111740eb1244083e8bc7c8462998", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "cann/driver", "version": 8}
+{"new_sha": "ff0df24fff49766524344812703b4fdf249a48ea", "old_sha": "407b787fd75d92a8afa55246c5d62bdc9c0186f7", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "cann/hccl", "version": 8}
+{"new_sha": "c28c798a928c72b1ef3c327e8a0734573c2d282d", "old_sha": "a9e93f8e67088b7b4ae58564e97cee2efd705cbd", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "cann/hcomm", "version": 8}
+{"new_sha": "d07537b8c8b9ec16c34a89ae5e122bda34e1e212", "old_sha": "d1602d8121a856fe4e534272769043192bf2e75a", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "cann/ops-nn", "version": 8}
+{"new_sha": "a61c61a5ce740ff164e04fd0dca952e24b9dade2", "old_sha": "75f215e1696da109cc1cf85a94458abccc86599f", "refreshedAt": "2026-12-01T04:55:15Z", "repo": "cann/runtime", "version": 8}

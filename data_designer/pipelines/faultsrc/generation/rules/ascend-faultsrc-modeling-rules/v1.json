@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "id": "ascend-faultsrc-modeling-rules",
+  "version": "1",
+  "families": [
+    "build-handshake",
+    "gang-partial-start",
+    "ranktable-config",
+    "execution-sync",
+    "cluster-attach",
+    "inner-runtime",
+    "device-link",
+    "fault-recovery",
+    "inference-runtime",
+    "train-infer-integration"
+  ],
+  "components": [
+    "hccl",
+    "hcomm",
+    "runtime",
+    "driver",
+    "pytorch",
+    "device-plugin",
+    "docker-runtime",
+    "volcano",
+    "operator",
+    "noded",
+    "npu-exporter",
+    "clusterd",
+    "taskd",
+    "ops-nn",
+    "mindie",
+    "mindspeed"
+  ],
+  "domains": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7"
+  ],
+  "difficulty_levels": [
+    "L1",
+    "L2",
+    "L3",
+    "L4"
+  ],
+  "modeling_rules": {
+    "candidate_states": [
+      "accepted",
+      "rejected",
+      "needs_review"
+    ],
+    "required_candidate_fields": [
+      "candidate_id",
+      "root_type",
+      "target",
+      "domain",
+      "entry_signal",
+      "supporting_evidence",
+      "counter_evidence",
+      "competing_causes"
+    ],
+    "source_anchor_required": true,
+    "forward_chain": [
+      "trigger",
+      "propagation",
+      "observable_symptom"
+    ],
+    "removal": {
+      "remove_root_cause": true,
+      "remove_dependent_chain": true,
+      "preserve_retained_clues": true,
+      "reject_leaked_root_markers": true
+    },
+    "evidence": {
+      "required": [
+        "entry_signal",
+        "source_anchor",
+        "counter_evidence",
+        "competing_causes"
+      ],
+      "negative_control_required": true,
+      "expert_review_required_before_expand": true
+    },
+    "ambiguity": {
+      "require_specific_missing_observation": true,
+      "require_competing_causes": true
+    },
+    "difficulty": {
+      "allowed_levels": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "require_single_dominant_cause": true
+    },
+    "prohibited": [
+      "provider_sdk",
+      "api_key",
+      "network_generation",
+      "self_approved_evidence",
+      "direct_release"
+    ]
+  }
+}
